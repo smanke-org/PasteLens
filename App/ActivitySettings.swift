@@ -61,10 +61,38 @@ struct ActivitySettings: View {
             } footer: {
                 Text(ActivityGraph.explanation).font(.caption).foregroundStyle(.secondary)
             }
+            habits(shown)
             ActivityMacsSection(macs: everyMac, syncOn: sync.enabled)
         }
         .formStyle(.grouped)
         .onAppear { if sync.enabled { sync.pull() } }
+    }
+
+    /// Day by day, the running total and the weekly rhythm, for copies and pastes together,
+    /// over the same period and Macs as the graphs.
+    @ViewBuilder
+    private func habits(_ macs: [ActivityMac]) -> some View {
+        let now = Date()
+        let firstDay = ActivityLog.earliestFirstDay(macs.map(\.log)).flatMap { ActivityLog.date(for: $0) }
+        let range = ActivityStats.range(firstDay: firstDay, today: now)
+        let days = ActivityDays(macs: macs, range: range, firstDay: firstDay, today: now)
+        Section("Day by day in the \(range.title)") {
+            ActivityHeatmap(data: days)
+                .padding(.vertical, 4)
+        }
+        Section("Copies and pastes add up") {
+            ActivityCumulative(data: days)
+                .padding(.vertical, 4)
+        }
+        Section {
+            ActivityWeekdays(data: days)
+                .padding(.vertical, 4)
+        } header: {
+            Text("Your weekly rhythm")
+        } footer: {
+            Text("The average number of copies and pastes on each weekday in the \(range.title), counting quiet days.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -202,9 +230,9 @@ struct ActivityGraph: View {
 
     /// Debug copies taking screenshots ignore the pointer, wherever it happens to rest.
     #if DEBUG
-    private static let hoverOff = ProcessInfo.processInfo.environment["PASTELENS_NO_HOVER"] != nil
+    static let hoverOff = ProcessInfo.processInfo.environment["PASTELENS_NO_HOVER"] != nil
     #else
-    private static let hoverOff = false
+    static let hoverOff = false
     #endif
 
     static let explanation = "The graphs widen as you use PasteLens: 7 days at first, then 30, 90 and 180 days, then a year. Pastes are the ones PasteLens makes, from Quick Paste, History, the menu, Stack, snippets, Shortcuts and the command line. Only the numbers are kept, never what you copied, and clearing History doesn't reset them."

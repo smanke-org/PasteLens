@@ -249,6 +249,7 @@ enum Help {
 
         HelpTopic(id: "activity", title: "Activity", symbol: "chart.bar.xaxis", blocks: [
             .text("Activity counts your copies and pastes per day. Settings › Activity shows this Mac or all your Macs; the History window's Activity section shows the same graphs by Mac. Only pastes made by PasteLens are counted."),
+            .text("Below the graphs in Settings, Day by Day shows a square for every day, darker on busier days, with your best day, copies and pastes per active day, longest streak and active days. Copies and Pastes Add Up draws the running total, and Your Weekly Rhythm shows the average for each weekday, quiet days included. Hover over any of them for the numbers."),
         ]),
 
         HelpTopic(id: "automation", title: "Automation", symbol: "gearshape.2", blocks: [
