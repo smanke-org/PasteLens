@@ -64,6 +64,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return .terminateNow
     }
 
+    /// Pastes per day for the HabitLens widget on iPhone; inert until the build carries the
+    /// HabitLens CloudKit container.
+    private func startHabitLens() {
+        HabitPublisher.defaults = AppDefaults.store
+        HabitPublisher.shared.start(app: "pasteLens") { ActivityStore.shared.pastesPerDay() }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let launchStart = Date()
         func step(_ name: String) {
@@ -80,6 +87,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if AgentSocket.isTestRun {
             _ = ClipStore.shared
             AgentSocket.listen { await AgentRouter.handle($0) }
+            // HabitLens publishing in a test copy, only when asked (HABITLENS_DEBUG_PUBLISH=1).
+            if ProcessInfo.processInfo.environment["HABITLENS_DEBUG_PUBLISH"] == "1" { startHabitLens() }
             return
         }
         // A test run shares the installed app's settings unless given its own suite, so the
@@ -111,6 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         _ = ClipStore.shared
         step("library")
+        startHabitLens()
         PasswordApps.addInstalled()
         ClipboardMonitor.shared.start()
         HotKeyCenter.shared.perform = { [weak self] target in self?.perform(target) }

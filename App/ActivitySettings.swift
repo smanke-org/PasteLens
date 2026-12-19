@@ -37,6 +37,7 @@ struct ActivitySettings: View {
     @State private var sync = SyncEngine.shared
     /// Kept on each Mac, not synced.
     @AppStorage("activity.showAllMacs", store: AppDefaults.store) private var showAllMacs = true
+    @State private var habitLensOn = HabitPublisher.shared.isEnabled
 
     var body: some View {
         let everyMac = ActivityMac.all()
@@ -63,9 +64,25 @@ struct ActivitySettings: View {
             }
             habits(shown)
             ActivityMacsSection(macs: everyMac, syncOn: sync.enabled)
+            habitLensSection()
         }
         .formStyle(.grouped)
         .onAppear { if sync.enabled { sync.pull() } }
+    }
+
+    /// Sends the day-by-day numbers to HabitLens, the heatmap widget on iPhone. Shown only in
+    /// builds that carry the HabitLens CloudKit container.
+    @ViewBuilder
+    private func habitLensSection() -> some View {
+        if HabitPublisher.isProvisioned {
+            Section {
+                Toggle("Show in HabitLens on iPhone", isOn: $habitLensOn)
+                    .onChange(of: habitLensOn) { _, on in HabitPublisher.shared.isEnabled = on }
+            } footer: {
+                Text("Adds this Mac's pastes per day to the HabitLens heatmap widget. Only the numbers and this Mac's name go to your iCloud, never what was pasted.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
 
     /// Day by day, the running total and the weekly rhythm, for copies and pastes together,

@@ -30,6 +30,12 @@ final class ActivityStore {
         log.trim()
         save()
         SyncEngine.shared.activityChanged()
+        HabitPublisher.shared.countsDidChange()
+    }
+
+    /// Pastes per day ("yyyy-MM-dd" → count) for HabitLens: this Mac only.
+    func pastesPerDay() -> [String: Int] {
+        log.days.compactMapValues { $0[ActivityKind.paste.rawValue] }
     }
 
     /// The first time, start the copy count from the clippings this Mac already copied.
