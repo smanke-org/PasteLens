@@ -6,6 +6,7 @@
 #   Release   GitHub build: archived, then exported for Developer ID by build_app.sh, which
 #             has Xcode fetch the Developer ID provisioning profile CloudKit needs.
 #   AppStore  Sandboxed, no updater (APPSTORE flag). Archive it from Xcode.
+#   Live      iPhone only: a development build on the live iCloud, with its own library on the phone.
 # PasteLensPhone (iOS/, with its keyboard and share extension) is the iPhone and iPad app. It has
 # its own listing, bundle ID and version number; Release and AppStore build it the same way.
 # All three sync through CloudKit (container iCloud.com.smanke.PasteLens), so the app is
@@ -24,6 +25,7 @@ configs:
   Debug: debug
   Release: release
   AppStore: release
+  Live: debug
 settings:
   base:
     DEVELOPMENT_TEAM: 32CWL275JJ
@@ -46,6 +48,9 @@ settings:
       CODE_SIGN_STYLE: Automatic
       CODE_SIGN_IDENTITY: "Apple Development"
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: APPSTORE
+    Live:
+      ONLY_ACTIVE_ARCH: YES
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LIVE_ICLOUD
 settingGroups:
   # Undoes the Mac's signing and architectures, which the project sets for everything.
   phone:

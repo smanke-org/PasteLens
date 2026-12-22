@@ -693,7 +693,7 @@ public final class SyncEngine {
             fetchAgain = false
             await fetchChanges()
         }
-        await keyContentHashes(plain, key: key)
+        if Self.replacesPlainHashes { await keyContentHashes(plain, key: key) }
         await measureCloudUsageIfNeeded()
     }
 
@@ -702,6 +702,10 @@ public final class SyncEngine {
     private static func hasPlainHash(_ record: CKRecord) -> Bool {
         record.recordType == "Content" && (record["hash"] as? String).map { !SyncCrypto.isKeyedMark($0) } ?? false
     }
+
+    /// Off while a Mac still runs 1.3.4 or earlier: that version sends the whole content again
+    /// once its hash has been replaced, and every Mac downloads it again.
+    public static var replacesPlainHashes = true
 
     /// Replaces the plain content hashes older versions left in iCloud with keyed ones: those
     /// just fetched, and once per device every record that came down before. Only the hash is

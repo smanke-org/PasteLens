@@ -55,8 +55,16 @@ final class AppModel {
 
     private func load() async throws -> PhoneLibrary {
         let test = TestRun.current
-        let folder = test?.folder ?? URL.applicationSupportDirectory.appendingPathComponent("PasteLens", isDirectory: true)
-        let keyName = test == nil ? "library" : "library.test"
+        #if LIVE_ICLOUD
+        // A development build on the live iCloud: kept apart from the library that synced with
+        // the development one, and leaves the Macs' records as they are.
+        let live = ".live"
+        SyncEngine.replacesPlainHashes = false
+        #else
+        let live = ""
+        #endif
+        let folder = test?.folder ?? URL.applicationSupportDirectory.appendingPathComponent("PasteLens\(live)", isDirectory: true)
+        let keyName = test == nil ? "library\(live)" : "library.test"
         let opened = try await Task.detached(priority: .userInitiated) {
             try PhoneLibrary.open(folder: folder, key: DeviceKey(account: keyName).loadOrCreate())
         }.value
@@ -69,8 +77,8 @@ final class AppModel {
         // There's one keyboard, so on a real phone a test run leaves it showing the real library.
         if test != nil { shared = nil }
         #endif
-        let library = PhoneLibrary(opened, defaults: test?.defaults ?? .standard, shared: shared,
-                                   syncKey: KeychainSyncKey(account: test == nil ? "sync" : "sync.test"), platform: PhoneAdapter.shared)
+        let library = PhoneLibrary(opened, defaults: test?.defaults ?? (live.isEmpty ? .standard : UserDefaults(suiteName: "PasteLens\(live)") ?? .standard), shared: shared,
+                                   syncKey: KeychainSyncKey(account: test == nil ? "sync\(live)" : "sync.test"), platform: PhoneAdapter.shared)
         #if DEBUG
         if let test { test.fill(library) }
         #endif
