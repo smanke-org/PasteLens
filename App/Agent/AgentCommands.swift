@@ -1,5 +1,6 @@
 import AppKit
 import PasteLensKit
+import PasteLensSync
 
 /// Everything an agent can do in PasteLens. Add a command here and the CLI, `help`, and the
 /// MCP tools all get it. Each `run` is on the main actor and calls the same ClipStore,

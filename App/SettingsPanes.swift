@@ -1,6 +1,7 @@
 import AppKit
 import FoundationModels
 import PasteLensKit
+import PasteLensSync
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -309,7 +310,9 @@ struct ShortcutSettings: View {
 struct PrivacySettings: View {
     @State private var prefs = Preferences.shared
     @State private var sync = SyncEngine.shared
+    #if !APPSTORE
     @State private var updater = AutoUpdater.shared
+    #endif
 
     var aiStatus: String {
         switch SystemLanguageModel.default.availability {
@@ -336,9 +339,11 @@ struct PrivacySettings: View {
             }
             Section("The developer") {
                 PrivacyPoint("person.crop.circle.badge.xmark", "PasteLens has no account, ads, analytics or tracking. No information about you, your clippings or how you use PasteLens is ever sent to the developer.")
+                #if !APPSTORE
                 PrivacyPoint("arrow.down.circle", updater.policy == .off
                     ? "Automatic update checks are off, so PasteLens contacts GitHub only when you choose Check Now."
                     : "PasteLens checks GitHub for updates. Like any website, GitHub sees your IP address. You can turn update checks off in General.")
+                #endif
             }
             Section {
                 Toggle("Detect secrets", isOn: $prefs.detectSensitive)
@@ -459,12 +464,16 @@ struct SyncSettings: View {
                     LabeledContent("Stored in", value: sync.folderDescription)
                     Button("Sync Now") { sync.pull() }
                 }
-                Section("Other Macs") {
+                Section("Other devices") {
                     if sync.devices.isEmpty {
-                        Text("None yet. Turn on sync on your other Macs with the same passphrase.").foregroundStyle(.secondary)
+                        Text("None yet. Turn on sync on your other Macs, iPhone or iPad with the same passphrase.").foregroundStyle(.secondary)
                     }
                     ForEach(sync.devices) { device in
-                        LabeledContent(device.name, value: "seen \(device.lastSeen.formatted(.relative(presentation: .named)))")
+                        LabeledContent {
+                            Text("seen \(device.lastSeen.formatted(.relative(presentation: .named)))")
+                        } label: {
+                            Label(device.name, systemImage: device.symbol)
+                        }
                     }
                 }
                 Section {
@@ -578,6 +587,11 @@ struct AdvancedSettings: View {
     @State private var report: String?
     @State private var copied = false
 
+    #if APPSTORE
+    static let installHint = "Add it to ~/.zshrc and open a new Terminal window."
+    #else
+    static let installHint = "Paste it in Terminal."
+    #endif
     var helpers: URL { Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers") }
     var mcpConfig: String {
         """
@@ -601,13 +615,19 @@ struct AdvancedSettings: View {
                 if !Importer.pastebotInstalled { Text("Pastebot's data wasn't found on this Mac.").font(.caption).foregroundStyle(.secondary) }
             } header: { Text("Import") }
             Section {
+                #if APPSTORE
+                LabeledContent("Command-line tool") {
+                    Button("Copy PATH Line") { Paster.write(text: "export PATH=\"$PATH:\(helpers.path)\""); copied = true }
+                }
+                #else
                 LabeledContent("Command-line tool") {
                     Button("Copy Install Command") {
                         Paster.write(text: "sudo ln -sf \"\(helpers.appendingPathComponent("pastelens").path)\" /usr/local/bin/pastelens")
                         copied = true
                     }
                 }
-                Text("Paste it in Terminal. Then `pastelens get-clippings --query invoice`, `pastelens apply-filter --filter-id \"Title Case\" --text \"hello\"`, and more; `pastelens help` lists them all.")
+                #endif
+                Text("\(Self.installHint) Then `pastelens get-clippings --query invoice`, `pastelens apply-filter --filter-id \"Title Case\" --text \"hello\"`, and more; `pastelens help` lists them all.")
                     .font(.caption).foregroundStyle(.secondary)
                 LabeledContent("MCP server for AI assistants") {
                     Button("Copy Configuration") { Paster.write(text: mcpConfig); copied = true }

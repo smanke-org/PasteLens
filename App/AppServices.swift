@@ -3,6 +3,7 @@ import FoundationModels
 import NaturalLanguage
 import Observation
 import PasteLensKit
+import PasteLensSync
 import Translation
 
 /// What filters get from the app: translation, Apple Intelligence, user scripts, the clipboard.
@@ -73,6 +74,10 @@ struct AppFilterServices: FilterServices {
         return try await ScriptRunner.run(executable: url, arguments: [], input: input)
         #endif
     }
+
+    #if !APPSTORE
+    func runShell(_ script: String, input: String) async throws -> String { try await ScriptRunner.shell(script, input: input) }
+    #endif
 
     func clipboardText() async -> String {
         await MainActor.run { NSPasteboard.general.string(forType: .string) ?? "" }

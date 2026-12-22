@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import PasteLensKit
+import PasteLensSync
 
 /// Counts of copies and pastes per day, for Settings › Activity.
 ///

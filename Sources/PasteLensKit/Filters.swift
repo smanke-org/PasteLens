@@ -247,6 +247,17 @@ public protocol FilterServices: Sendable {
     func runApplicationScript(named name: String, input: String) async throws -> String
     /// Current clipboard text, for {clipboard} in templates.
     func clipboardText() async -> String
+    /// Runs an inline shell script. Only the GitHub version of the Mac app can.
+    func runShell(_ script: String, input: String) async throws -> String
+}
+
+extension FilterServices {
+    public func runShell(_ script: String, input: String) async throws -> String { throw FilterError(FilterStep.needsGitHubVersion) }
+}
+
+extension FilterStep {
+    /// Said wherever a filter from another Mac has a step this version keeps but can't run.
+    public static let needsGitHubVersion = "Shell script steps need the GitHub version of PasteLens for Mac."
 }
 
 public struct FilterError: LocalizedError, Sendable {
@@ -288,7 +299,8 @@ public enum FilterRunner {
             guard let services else { throw FilterError("Application scripts aren't available here.") }
             return try await services.runApplicationScript(named: step.text1, input: text)
         case .shell:
-            return try await ScriptRunner.shell(step.text1, input: text)
+            guard let services else { throw FilterError("Shell scripts aren't available here.") }
+            return try await services.runShell(step.text1, input: text)
         case .javascript:
             return try ScriptRunner.javascript(step.text1, input: text)
         case .template:

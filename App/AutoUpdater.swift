@@ -1,6 +1,7 @@
 #if !APPSTORE
 // The App Store updates PasteLens itself, so its build has no updater.
 import AppKit
+import PasteLensSync
 import IOKit.pwr_mgt
 import Observation
 import UserNotifications

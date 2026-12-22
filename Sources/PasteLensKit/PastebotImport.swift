@@ -1,3 +1,4 @@
+#if os(macOS)
 import Foundation
 import SQLite3
 
@@ -206,3 +207,4 @@ public enum PastebotImport {
         }
     }
 }
+#endif

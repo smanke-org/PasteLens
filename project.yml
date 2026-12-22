@@ -53,6 +53,9 @@ targets:
         buildPhase: resources
     dependencies:
       - package: PasteLensKit
+        product: PasteLensKit
+      - package: PasteLensKit
+        product: PasteLensSync
       - sdk: AppIntents.framework
       - target: PasteLensCLI
         copy:
@@ -90,6 +93,13 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.smanke.PasteLens.cli
         CODE_SIGN_ENTITLEMENTS: Resources/Helper.entitlements
         SKIP_INSTALL: YES
+      configs:
+        AppStore:
+          # Every executable in a Mac App Store app must be sandboxed, and a sandboxed tool
+          # needs an Info.plist inside its binary to get its container.
+          CODE_SIGN_ENTITLEMENTS: Resources/Helper-AppStore.entitlements
+          GENERATE_INFOPLIST_FILE: YES
+          CREATE_INFOPLIST_SECTION_IN_BINARY: YES
   PasteLensMCP:
     type: tool
     platform: macOS
@@ -103,6 +113,13 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.smanke.PasteLens.mcp
         CODE_SIGN_ENTITLEMENTS: Resources/Helper.entitlements
         SKIP_INSTALL: YES
+      configs:
+        AppStore:
+          # Every executable in a Mac App Store app must be sandboxed, and a sandboxed tool
+          # needs an Info.plist inside its binary to get its container.
+          CODE_SIGN_ENTITLEMENTS: Resources/Helper-AppStore.entitlements
+          GENERATE_INFOPLIST_FILE: YES
+          CREATE_INFOPLIST_SECTION_IN_BINARY: YES
 schemes:
   PasteLens:
     build:

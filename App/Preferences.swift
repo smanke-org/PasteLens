@@ -2,6 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import Observation
 import PasteLensKit
+import PasteLensSync
 
 /// Every setting, backed by UserDefaults. Settings in `syncedKeys` follow you to your other
 /// Macs (encrypted, like everything else PasteLens syncs).

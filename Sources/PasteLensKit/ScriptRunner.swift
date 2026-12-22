@@ -6,6 +6,7 @@ import JavaScriptCore
 public enum ScriptRunner {
     public static var timeout: TimeInterval = 20
 
+    #if os(macOS)
     /// Runs `script` with the text on standard input. A script that starts with #! picks its
     /// own interpreter; anything else runs with /bin/zsh.
     public static func shell(_ script: String, input: String) async throws -> String {
@@ -64,6 +65,7 @@ public enum ScriptRunner {
             }
         }
     }
+    #endif
 
     /// Runs JavaScript with the input in `text`. The body can `return` a value; without one,
     /// the value of the last expression is used.

@@ -27,7 +27,10 @@ final class ExpansionLensBridge {
     /// What ExpansionLens last announced; nil until it does (or once it quits).
     @ObservationIgnored private var announced: Bool?
 
+    /// The sandbox blocks both the messages and reading ExpansionLens's settings, so the App Store
+    /// version leaves this out.
     func start() {
+        #if !APPSTORE
         let center = DistributedNotificationCenter.default()
         center.addObserver(forName: Self.expansionLensChanged, object: nil, queue: .main) { note in
             let enabled = (note.userInfo?["enabled"] as? String).map { $0 == "1" }
@@ -56,14 +59,17 @@ final class ExpansionLensBridge {
             }
         }
         announce()
+        #endif
     }
 
     /// Tells ExpansionLens whether PasteLens is expanding, then looks for a clash.
     func announce() {
+        #if !APPSTORE
         DistributedNotificationCenter.default().postNotificationName(Self.pasteLensChanged, object: nil,
                                                                      userInfo: ["enabled": Preferences.shared.expansion ? "1" : "0"],
                                                                      deliverImmediately: true)
         check()
+        #endif
     }
 
     static var expansionLensRunning: Bool {

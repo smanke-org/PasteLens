@@ -1,5 +1,6 @@
 import AppKit
 import PasteLensKit
+import PasteLensSync
 import SwiftUI
 import UniformTypeIdentifiers
 

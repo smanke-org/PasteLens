@@ -1,3 +1,4 @@
+#if os(macOS)
 import Darwin
 import Foundation
 
@@ -263,3 +264,4 @@ public final class BridgeServer: @unchecked Sendable {
 private final class ResultBox: @unchecked Sendable {
     var value: Result<Any, Error>?
 }
+#endif

@@ -2,6 +2,7 @@ import AppKit
 import IOKit
 import Observation
 import PasteLensKit
+import PasteLensSync
 
 /// The library: clipping metadata in an SQLite database (PasteLens.sqlite), each clipping's
 /// bytes in its own file under Content/, and the small things (pastebins, smart pastebins,
@@ -112,6 +113,8 @@ final class ClipStore {
         var added = false
         for filter in DefaultContent.filters() where !have.contains(filter.builtInKey!) {
             if db.tombstone("builtin:\(filter.builtInKey!)") != nil { continue }
+            // Deleted on another Mac.
+            if db.tombstone("filter:\(filter.id.uuidString)") != nil { continue }
             library.filters.append(filter)
             added = true
         }

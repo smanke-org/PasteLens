@@ -1,5 +1,6 @@
 import Charts
 import PasteLensKit
+import PasteLensSync
 import SwiftUI
 
 /// One Mac on the Activity graphs.
@@ -22,7 +23,7 @@ struct ActivityMac: Identifiable {
                                   log: ActivityStore.shared.log, color: palette[0])]
         for (index, device) in others.enumerated() {
             result.append(ActivityMac(id: device.id, name: device.name,
-                                      status: "Synced \(device.lastSeen.formatted(.relative(presentation: .named)))",
+                                      status: (device.isMac ? "" : "\(device.kind ?? "") · ") + "Synced \(device.lastSeen.formatted(.relative(presentation: .named)))",
                                       log: device.activity ?? ActivityLog(), color: palette[(index + 1) % palette.count]))
         }
         return result

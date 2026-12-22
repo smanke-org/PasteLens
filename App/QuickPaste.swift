@@ -2,6 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import Observation
 import PasteLensKit
+import PasteLensSync
 import SwiftUI
 
 /// The search-and-paste panel. It never activates PasteLens, so the app you were typing in

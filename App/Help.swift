@@ -74,7 +74,7 @@ enum Help {
             .heading("What gets recorded"),
             .text("Text, links, colors, images and files you copy. Copies from your iPhone, iPad or other Macs arrive through Universal Clipboard and are recorded too, labeled \"Universal Clipboard\". Images, files and Universal Clipboard can each be switched off in Settings › History. Copies from password managers are ignored automatically, and anything that looks like a secret is hidden and deleted soon after. See Privacy and Secrets."),
             .tip("Every shortcut on these pages that shows your own keys can be changed in Settings › Shortcuts."),
-            .tip("While ToolHUD is running, PasteLens's menu moves into ToolHUD's menu bar menu as a submenu, and the icon here steps aside until ToolHUD quits. To keep the icon, turn off \"Put in ToolHUD's menu while ToolHUD is running\" in Settings."),
+            .tip(Self.menuTip),
             .tip("Quitting asks first, since PasteLens stops recording your copies while it's closed. Turn off \"Ask before quitting\" in Settings › General, or tick \"Don't ask again\" when it asks."),
         ]),
 
@@ -159,7 +159,7 @@ enum Help {
                 ("JSON, Markdown, HTML", "Pretty-print or minify JSON; Markdown to HTML; strip HTML"),
                 ("Translate", "On-device, with Apple's Translation"),
                 ("Apple Intelligence", "Summarize, fix grammar, rewrite, change tone"),
-                ("JavaScript / Shell", "Your own code: `text` in, result out"),
+                (Self.scriptSteps, "Your own code: `text` in, result out"),
             ]),
             .heading("Pinned filters"),
             .text("Right-click a filter in the Filters list and choose Pin to Top, or turn on Pinned in its editor. Pinned filters sit in a Pinned section at the top of the list and stay in their group below too. Drag them up and down to set their order, which the Copy with Filter menu and the menu bar menu's Filters submenu follow."),
@@ -287,6 +287,15 @@ enum Help {
             .text("The app may be ignored (Settings › History), recording may be paused, or the copy looked like a secret (Settings › Privacy). A copy from another device appears once Universal Clipboard has finished bringing it over; if the transfer fails, it isn't recorded."),
         ]),
     ] + updateTopics }
+
+    /// The App Store version can't join ToolHUD's menu or run inline shell scripts.
+    #if APPSTORE
+    private static let menuTip = "Hide the menu bar icon or the Dock icon in Settings › General."
+    private static let scriptSteps = "JavaScript"
+    #else
+    private static let menuTip = "While ToolHUD is running, PasteLens's menu moves into ToolHUD's menu bar menu as a submenu, and the icon here steps aside until ToolHUD quits. To keep the icon, turn off \"Put in ToolHUD's menu while ToolHUD is running\" in Settings."
+    private static let scriptSteps = "JavaScript / Shell"
+    #endif
 
     /// The App Store updates its own copy, so its build has no Updates page.
     private static var updateTopics: [HelpTopic] {

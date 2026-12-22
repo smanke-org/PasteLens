@@ -152,7 +152,7 @@ struct FilterEditor: View {
                                    onMove: { move(step.id, $0) })
                     }
                     Menu {
-                        ForEach(FilterStep.Kind.allCases, id: \.self) { kind in
+                        ForEach(StepEditor.addableKinds, id: \.self) { kind in
                             Button(kind.label) { filter.steps.append(FilterStep(kind)) }
                         }
                     } label: { Label("Add Step", systemImage: "plus") }
@@ -223,6 +223,15 @@ struct FilterEditor: View {
 
 /// Options for one step, shown according to its kind.
 struct StepEditor: View {
+    /// The App Store version can't run inline shell scripts, so it doesn't offer them.
+    static let addableKinds = FilterStep.Kind.allCases.filter { kind in
+        #if APPSTORE
+        kind != .shell
+        #else
+        true
+        #endif
+    }
+
     @Binding var step: FilterStep
     let sample: String
     let onDelete: () -> Void
@@ -301,7 +310,13 @@ struct StepEditor: View {
         case .javascript:
             CodeField(text: $step.text1, placeholder: "return text.split('\\n').reverse().join('\\n');")
         case .shell:
+            #if APPSTORE
+            // Kept as it is, so the filter still works on Macs with the GitHub version.
+            Label(FilterStep.needsGitHubVersion + " Put the script in the Application Scripts folder to run it here.", systemImage: "info.circle")
+                .font(.callout).foregroundStyle(.secondary)
+            #else
             CodeField(text: $step.text1, placeholder: "#!/bin/zsh\ntr '[:lower:]' '[:upper:]'")
+            #endif
         case .appScript:
             let scripts = ApplicationScripts.scripts()
             HStack {

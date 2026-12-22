@@ -1,5 +1,6 @@
 import AppKit
 import PasteLensKit
+import PasteLensSync
 
 /// Answers the `pastelens` command-line tool and the MCP helper.
 @MainActor

@@ -4,6 +4,10 @@ import Foundation
 /// a fixed key, so the copies each Mac seeds are the same records and sync merges them
 /// instead of showing two of everything.
 public enum DefaultContent {
+    /// Seeded items count as never changed, so a device joining sync takes your edited or
+    /// deleted versions instead of overwriting them with fresh ones.
+    static let seededAt = Date(timeIntervalSince1970: 0)
+
     public static func stableID(_ key: String) -> UUID {
         let hash = Array(SyncCrypto.sha256Hex(Data("PasteLens default \(key)".utf8)).prefix(32))
         let s = String(hash)
@@ -14,7 +18,9 @@ public enum DefaultContent {
     public static func filters() -> [Filter] {
         typealias S = FilterStep
         func f(_ key: String, _ name: String, _ group: String, _ details: String, _ steps: [S]) -> Filter {
-            Filter(id: stableID("filter." + key), name: name, details: details, group: group, steps: steps, builtInKey: key)
+            var filter = Filter(id: stableID("filter." + key), name: name, details: details, group: group, steps: steps, builtInKey: key)
+            filter.updatedAt = seededAt
+            return filter
         }
         return [
             f("plain", "Plain Text", "Formatting", "Paste without styling.", [S(.plainText)]),
@@ -101,10 +107,12 @@ public enum DefaultContent {
             Snippet(name: "Email Signature", abbreviation: ";sig", template: "Best regards,\n{input:Your Name}", group: "Email"),
             Snippet(name: "Meeting Follow-up", template: "Hi {input:Name},\n\nThanks for meeting on {weekday}. As discussed, {cursor}\n\nBest,", group: "Email"),
         ]
-        return list.map { var s = $0; s.id = stableID("snippet." + s.name); return s }
+        return list.map { var s = $0; s.id = stableID("snippet." + s.name); s.updatedAt = seededAt; return s }
     }
 
     public static func pastebins() -> [Pastebin] {
-        [Pastebin(id: stableID("pastebin.saved"), name: "Saved", symbol: "star", colorName: "yellow", order: 1)]
+        var saved = Pastebin(id: stableID("pastebin.saved"), name: "Saved", symbol: "star", colorName: "yellow", order: 1)
+        saved.updatedAt = seededAt
+        return [saved]
     }
 }

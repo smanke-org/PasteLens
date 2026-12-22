@@ -1,9 +1,11 @@
 import AppKit
 import Foundation
+import PasteLensKit
 
 /// A Unix domain socket that only this Mac user can open. The app listens;
 /// the CLI connects, sends one JSON line, and reads one JSON line back.
 ///   ~/Library/Application Support/PasteLens/agent.sock       the real app (beside its database)
+///   ~/Library/Group Containers/<group>/agent.sock           the App Store version
 ///   <APP_STORE>.sock                                        a Debug test run
 ///   APP_AGENT_SOCKET=<path>                                 a Debug run, any other place
 /// Release builds ignore both variables, so nothing can start a second copy of the real app
@@ -15,6 +17,12 @@ enum AgentSocket {
         let env = ProcessInfo.processInfo.environment
         if let path = env["APP_AGENT_SOCKET"], !path.isEmpty { return path }
         if let store = env["APP_STORE"], !store.isEmpty { return store + ".sock" }
+        #endif
+        #if APPSTORE
+        // The sandbox container's path runs past the 103 bytes a Unix socket allows.
+        if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Bridge.appGroup) {
+            return group.appending(path: "agent.sock").path
+        }
         #endif
         let dir = URL.applicationSupportDirectory.appending(path: "PasteLens", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

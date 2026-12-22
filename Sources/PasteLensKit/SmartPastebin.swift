@@ -40,7 +40,7 @@ public struct SmartPastebin: Codable, Identifiable, Hashable, Sendable {
         SmartPastebin(id: DefaultContent.stableID("smart.images"), name: "Images", symbol: "photo", colorName: "green", rules: [SmartRule(field: .kind, op: .is, value: ClipKind.image.rawValue)], order: 2),
         SmartPastebin(id: DefaultContent.stableID("smart.colors"), name: "Colors", symbol: "paintpalette", colorName: "pink", rules: [SmartRule(field: .kind, op: .is, value: ClipKind.color.rawValue)], order: 3),
         SmartPastebin(id: DefaultContent.stableID("smart.today"), name: "Today", symbol: "calendar", colorName: "orange", rules: [SmartRule(field: .age, op: .lessThan, value: "1")], order: 4),
-    ]
+    ].map { var bin = $0; bin.updatedAt = DefaultContent.seededAt; return bin }
 }
 
 public struct SmartRule: Codable, Hashable, Identifiable, Sendable {

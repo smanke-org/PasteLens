@@ -1,5 +1,6 @@
 import AppKit
 import PasteLensKit
+import PasteLensSync
 import SwiftUI
 
 // `pastelens <command>` (the app binary under a short name): run it against the running app

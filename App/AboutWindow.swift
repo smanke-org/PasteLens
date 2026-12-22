@@ -42,7 +42,9 @@ final class AboutMenuTarget: NSObject {
 }
 
 private struct AboutView: View {
+    #if !APPSTORE
     @State private var entries: [ReleaseNotes.Entry]?
+    #endif
 
     private var copyright: String {
         Bundle.main.infoDictionary?["NSHumanReadableCopyright"] as? String ?? ""
@@ -58,30 +60,39 @@ private struct AboutView: View {
                     if !copyright.isEmpty { Text(copyright).font(.caption).foregroundStyle(.secondary) }
                 }
             }
-            Text("Recent releases").font(.headline)
-            Group {
-                if let entries, !entries.isEmpty {
-                    ReleaseNotesList(entries: entries)
-                } else if entries != nil {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("The release notes couldn't be loaded right now.")
-                        Link("Read them on GitHub", destination: ReleaseNotes.allReleasesURL)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                } else {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .frame(height: 360)
-            HStack {
-                Link("All releases on GitHub", destination: ReleaseNotes.allReleasesURL)
-                Spacer()
-            }
+            #if !APPSTORE
+            releases
+            #endif
         }
         .padding(20)
         .frame(width: 500)
+    }
+
+    #if !APPSTORE
+    /// The last releases' notes, from GitHub. The App Store shows its own version history.
+    @ViewBuilder private var releases: some View {
+        Text("Recent releases").font(.headline)
+        Group {
+            if let entries, !entries.isEmpty {
+                ReleaseNotesList(entries: entries)
+            } else if entries != nil {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("The release notes couldn't be loaded right now.")
+                    Link("Read them on GitHub", destination: ReleaseNotes.allReleasesURL)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .frame(height: 360)
         // Up to the version running; newer ones are the update prompt's to show.
         .task { entries = await ReleaseNotes.fetch(newAfter: AppInfo.version, through: AppInfo.version,
                                                   count: AboutWindow.releaseCount) }
+        HStack {
+            Link("All releases on GitHub", destination: ReleaseNotes.allReleasesURL)
+            Spacer()
+        }
     }
+    #endif
 }
