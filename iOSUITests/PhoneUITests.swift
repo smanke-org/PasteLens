@@ -27,8 +27,9 @@ final class PhoneUITests: XCTestCase {
         XCTAssertTrue(match.waitForExistence(timeout: timeout), "can't see “\(text)”", file: file, line: line)
     }
 
+    /// A row in one of the app's lists, not the same clipping in the PasteLens keyboard.
     private func row(_ text: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        app.cells.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     private func place(_ name: String) -> XCUIElement { app.descendants(matching: .any)["place-\(name)"].firstMatch }
@@ -243,6 +244,49 @@ final class PhoneUITests: XCTestCase {
         sleep(1)
         app.activate()
         see("From the share sheet", 8)
+    }
+
+    /// Runs Add Text from the Shortcuts app while PasteLens is closed. Shortcuts starts it without
+    /// the test library, so this one checks the simulator's own. Shortcuts refuses apps without a
+    /// team, and simulator builds have none unless they're signed again with a certificate:
+    /// codesign -f -s "Apple Development" --preserve-metadata=identifier,entitlements, extensions first.
+    func testShortcutsAddText() throws {
+        let text = "From Shortcuts \(UUID().uuidString.prefix(6))"
+        app.launchEnvironment = [:]
+        app.launch()
+        dismissWelcome()
+        app.terminate()
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+        shortcuts.launch()
+        sleep(3)
+        shoot("shortcuts")
+        let button = shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label == 'Continue'")).firstMatch
+        if button.exists { button.tap(); sleep(1) }
+        let mine = shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'PasteLens'")).firstMatch
+        for _ in 0..<4 where !mine.exists { shortcuts.swipeUp() }
+        XCTAssertTrue(mine.waitForExistence(timeout: 5), "no PasteLens actions in Shortcuts")
+        mine.tap()
+        sleep(2)
+        shoot("shortcuts-pastelens")
+        let action = shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Add Text'")).firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        action.tap()
+        sleep(3)
+        shoot("shortcuts-ask")
+        if shortcuts.staticTexts["Unable to run App Shortcut"].exists { throw XCTSkip("the simulator build isn't signed with a team") }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for host in [shortcuts, springboard] {
+            let field = host.descendants(matching: .any).matching(NSPredicate(format: "elementType == 49 OR elementType == 52")).firstMatch
+            guard field.exists else { continue }
+            field.tap()
+            field.typeText(text)
+            host.buttons["Done"].firstMatch.tap()
+            break
+        }
+        sleep(3)
+        shoot("shortcuts-done")
+        app.launch()
+        see(text)
     }
 
     private func dismissWelcome() {
