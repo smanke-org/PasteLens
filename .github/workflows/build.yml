@@ -1,0 +1,35 @@
+# Builds what release.sh doesn't: the App Store version of the Mac app and the iPhone app, so a
+# change to the GitHub version can't quietly break them. Nothing here is signed or uploaded.
+name: Build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    # GitHub's image with macOS 27 and Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Tests
+            run: swift test
+          - name: Mac, GitHub version
+            run: xcodegen generate && xcodebuild -project PasteLens.xcodeproj -scheme PasteLens -configuration Release -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+          - name: Mac, App Store version
+            run: xcodegen generate && xcodebuild -project PasteLens.xcodeproj -scheme PasteLens -configuration AppStore -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+          - name: iPhone and iPad
+            run: xcodegen generate && xcodebuild -project PasteLens.xcodeproj -scheme PasteLensPhone -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s /Applications/Xcode_27.3.app
+      - run: command -v xcodegen || brew install xcodegen
+      - run: ${{ matrix.run }}
