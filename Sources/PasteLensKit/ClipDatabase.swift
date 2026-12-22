@@ -17,9 +17,20 @@ public final class ClipDatabase: @unchecked Sendable {
     private let lock = NSRecursiveLock()
     public let url: URL
 
-    public init(url: URL) throws {
+    public convenience init(url: URL) throws { try self.init(url: url, path: url.path) }
+
+    /// A database that never touches the disk, for the iPhone app: it keeps clippings sealed in
+    /// a `SealedVault` and searches them in memory.
+    public static func inMemory() throws -> ClipDatabase {
+        let database = try ClipDatabase(url: URL(fileURLWithPath: "/dev/null"), path: ":memory:")
+        // Large sorts would otherwise spill to a temporary file.
+        try database.exec("PRAGMA temp_store = MEMORY")
+        return database
+    }
+
+    private init(url: URL, path: String) throws {
         self.url = url
-        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK else {
+        guard sqlite3_open_v2(path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK else {
             let message = db.map { String(cString: sqlite3_errmsg($0)) } ?? "unknown error"
             sqlite3_close(db)
             throw FilterError("Couldn't open the PasteLens database: \(message)")
@@ -107,6 +118,28 @@ public final class ClipDatabase: @unchecked Sendable {
                 try exec("PRAGMA user_version = 5")
             }
         }
+    }
+
+    // MARK: Smart pastebins
+
+    /// A page of the clippings a smart pastebin matches. Its rules run in Swift, over clippings
+    /// read newest first in batches.
+    /// `count` is how many match in all, when that's already known.
+    public func find(_ query: String, matching smart: SmartPastebin, limit: Int, offset: Int = 0, count: Int? = nil) -> SearchResult {
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        let now = Date()
+        var matches: [Clipping] = []
+        let want = trimmed.isEmpty ? offset + limit : 2_000
+        forEach(.all) { clip in
+            if smart.matches(clip, now: now) { matches.append(clip) }
+            return matches.count < want
+        }
+        guard !trimmed.isEmpty else {
+            return SearchResult(clips: Array(matches.dropFirst(offset).prefix(limit)), total: count ?? matches.count, exact: true, capped: false)
+        }
+        let found = FuzzySearch.rank(trimmed, matches, text: Self.searchBody)
+        return SearchResult(clips: Array(found.matches.dropFirst(offset).prefix(limit)),
+                            total: found.matches.count, exact: found.exact, capped: matches.count >= want)
     }
 
     // MARK: Tombstones

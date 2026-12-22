@@ -272,6 +272,9 @@ public final class SyncEngine {
         schedulePush(after: 1.5)
     }
 
+    /// Whether a change here hasn't gone up yet.
+    public func isWaiting(_ kind: SyncRecord.Kind, _ id: String) -> Bool { enabled && outbox.contains(Self.itemName(kind, id)) }
+
     public func settingChanged(_ key: String) {
         guard !host.isApplyingRemoteSettings else { return }
         stamps[key] = Date()
@@ -332,9 +335,9 @@ public final class SyncEngine {
 
     // MARK: Record names
 
-    static func itemName(_ kind: SyncRecord.Kind, _ id: String) -> String { "Item_\(kind.rawValue)_\(id)" }
+    nonisolated static func itemName(_ kind: SyncRecord.Kind, _ id: String) -> String { "Item_\(kind.rawValue)_\(id)" }
 
-    static func parseItemName(_ name: String) -> (SyncRecord.Kind, String)? {
+    nonisolated static func parseItemName(_ name: String) -> (SyncRecord.Kind, String)? {
         let parts = name.split(separator: "_", maxSplits: 2).map(String.init)
         guard parts.count == 3, parts[0] == "Item", let kind = SyncRecord.Kind(rawValue: parts[1]) else { return nil }
         return (kind, parts[2])
@@ -630,6 +633,11 @@ public final class SyncEngine {
         fetching = true
         status = .syncing
         var token = host.syncData(forKey: "ck.token")
+        if host.syncData(forKey: "ck.refetch") != nil {
+            token = nil
+            host.setSyncData(nil, forKey: "ck.token")
+            host.setSyncData(nil, forKey: "ck.refetch")
+        }
         // A phone leaves clippings' asset files in iCloud until they're wanted.
         let keys: [String]? = host.fetchesContentWithChanges ? nil : ["data", "hash"]
         var applied = 0
@@ -771,7 +779,8 @@ public final class SyncEngine {
     /// Forgets how far fetching got, so the next one brings every record again (a phone keeping
     /// more history than before needs the older ones).
     public func fetchEverythingAgain() {
-        host.setSyncData(nil, forKey: "ck.token")
+        // A flag rather than clearing the token: a fetch already running would write it back.
+        host.setSyncData(Data("1".utf8), forKey: "ck.refetch")
         pull()
     }
 

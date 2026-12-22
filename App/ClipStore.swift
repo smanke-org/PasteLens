@@ -238,23 +238,10 @@ final class ClipStore {
         case .all: filter = .all
         case .pastebin(let id): filter = .pastebin(id)
         case .smart(let id):
-            // Smart pastebin rules run in Swift, over clippings read newest first in batches.
-            let empty = ClipDatabase.SearchResult(clips: [], total: 0, exact: true, capped: false)
-            guard let smart = library.smartPastebins.first(where: { $0.id == id }) else { return empty }
-            let now = Date()
-            var matches: [Clipping] = []
-            let want = trimmed.isEmpty ? offset + limit : 2_000
-            db.forEach(.all) { clip in
-                if smart.matches(clip, now: now) { matches.append(clip) }
-                return matches.count < want
+            guard let smart = library.smartPastebins.first(where: { $0.id == id }) else {
+                return ClipDatabase.SearchResult(clips: [], total: 0, exact: true, capped: false)
             }
-            guard !trimmed.isEmpty else {
-                return ClipDatabase.SearchResult(clips: Array(matches.dropFirst(offset).prefix(limit)),
-                                                 total: smartCount(id) ?? matches.count, exact: true, capped: false)
-            }
-            let found = FuzzySearch.rank(trimmed, matches, text: ClipDatabase.searchBody)
-            return ClipDatabase.SearchResult(clips: Array(found.matches.dropFirst(offset).prefix(limit)),
-                                             total: found.matches.count, exact: found.exact, capped: matches.count >= want)
+            return db.find(trimmed, matching: smart, limit: limit, offset: offset, count: trimmed.isEmpty ? smartCount(id) : nil)
         }
         var result = db.find(trimmed, in: filter, limit: offset + limit)
         result.clips = Array(result.clips.dropFirst(offset))
