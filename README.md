@@ -59,7 +59,7 @@ Requires macOS 26 or later.
 </tr>
 <tr>
 <td width="50%" align="center"><img src="docs/images/pastelens-stack.jpg" width="300" alt="The Stack window with three queued clippings, a Collect checkbox and a First In, First Out choice"><br><sub><b>Stack.</b> Queue clippings and paste them one after another.</sub></td>
-<td width="50%"><img src="docs/images/pastelens-history-activity.jpg" alt="Activity in the Clipboard Library: copies and pastes over 30 days, each bar split between a MacBook Pro and a Mac Studio"><br><sub><b>Activity.</b> How much you copy and paste, split by Mac.</sub></td>
+<td width="50%"><img src="docs/images/pastelens-history-activity.jpg" alt="Activity in the Clipboard Library: copies and pastes over 90 days, each bar split between a MacBook Pro and a Mac Studio"><br><sub><b>Activity.</b> How much you copy and paste, split by Mac.</sub></td>
 </tr>
 </table>
 
