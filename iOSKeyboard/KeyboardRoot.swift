@@ -25,6 +25,10 @@ struct KeyboardRoot: View {
                 KeyGrid(model: model, returnTitle: model.fieldIndex + 1 < model.fields.count ? "next" : "insert")
             }
         }
+        // Hidden rather than removed, so the list is where it was after a preview.
+        .opacity(model.previewing == nil ? 1 : 0).accessibilityHidden(model.previewing != nil)
+        .allowsHitTesting(model.previewing == nil)
+        .overlay { if model.previewing != nil { PreviewArea(model: model) } }
         .padding(.horizontal, 4).padding(.top, 8).padding(.bottom, 4)
         // A keyboard's height is fixed, so its text grows only so far.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -38,6 +42,30 @@ struct HeaderButton: View {
     var body: some View {
         Button(action: action) { Label(title, systemImage: symbol).font(.subheadline.weight(.medium)).padding(.horizontal, 12).frame(height: 34).background(KeyColor.special, in: .capsule) }
             .buttonStyle(.plain)
+    }
+}
+
+/// The whole text of a clipping or snippet, opened by touching and holding it.
+private struct PreviewArea: View {
+    let model: KeyboardModel
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                HeaderButton(title: "Cancel", symbol: "xmark") { model.closePreview() }.accessibilityIdentifier("cancel-preview")
+                Text(model.previewTitle).font(.subheadline.weight(.semibold)).lineLimit(1).frame(maxWidth: .infinity)
+                Button { model.insertPreviewed() } label: {
+                    Text("Insert").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 16).frame(height: 34).background(Color.accentColor, in: .capsule)
+                }
+                .buttonStyle(.plain)
+            }
+            ScrollView {
+                Text(model.previewText).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading).padding(10)
+            }
+            .scrollEdgeEffectHidden()
+            .background(KeyColor.letter, in: .rect(cornerRadius: 10))
+        }
+        .accessibilityAddTraits(.isModal)
     }
 }
 
@@ -104,9 +132,9 @@ private struct BrowseArea: View {
         return ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 6, alignment: .top)], spacing: 6) {
                 if model.tab == .snippets {
-                    ForEach(snapshot.snippets) { snippet in ItemKey(title: snippet.name, text: snippet.template, symbol: "text.badge.plus") { model.insert(snippet) } }
+                    ForEach(snapshot.snippets) { snippet in ItemKey(title: snippet.name, text: snippet.template, symbol: "text.badge.plus", preview: { model.preview(.snippet(snippet)) }) { model.insert(snippet) } }
                 } else {
-                    ForEach(items) { item in ItemKey(item: item) { model.insert(item) } }
+                    ForEach(items) { item in ItemKey(item: item, preview: { model.preview(.item(item)) }) { model.insert(item) } }
                 }
             }
             Text(empty ? "Nothing here yet" : "Updated \(snapshot.writtenAt.formatted(.relative(presentation: .named)))")
@@ -129,18 +157,20 @@ private struct ItemKey: View {
     var title: String?
     var text: String
     var symbol: String
+    let preview: () -> Void
     let action: () -> Void
 
-    init(title: String?, text: String, symbol: String, action: @escaping () -> Void) {
+    init(title: String?, text: String, symbol: String, preview: @escaping () -> Void, action: @escaping () -> Void) {
         self.title = title
         self.text = text
         self.symbol = symbol
+        self.preview = preview
         self.action = action
     }
-    init(item: KeyboardSnapshot.Item, action: @escaping () -> Void) {
+    init(item: KeyboardSnapshot.Item, preview: @escaping () -> Void, action: @escaping () -> Void) {
         let text = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
         // The title is usually the first line again; show it only when it says something else.
-        self.init(title: text.hasPrefix(item.title) ? nil : item.title, text: text, symbol: item.kind.symbol, action: action)
+        self.init(title: text.hasPrefix(item.title) ? nil : item.title, text: text, symbol: item.kind.symbol, preview: preview, action: action)
     }
 
     var body: some View {
@@ -158,7 +188,15 @@ private struct ItemKey: View {
             .contentShape(.rect)
         }
         .buttonStyle(KeyStyle(fill: KeyColor.letter))
+        .previewOnHold(preview)
         .accessibilityHint("Inserts it")
+    }
+}
+
+private extension View {
+    func previewOnHold(_ preview: @escaping () -> Void) -> some View {
+        simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in preview() })
+            .accessibilityAction(named: "Preview", preview)
     }
 }
 
@@ -175,12 +213,14 @@ private struct SearchHeader: View {
                                 .font(.subheadline).lineLimit(1).frame(maxWidth: 220).padding(.horizontal, 12).frame(height: 36)
                         }
                         .buttonStyle(KeyStyle(fill: KeyColor.letter))
+                        .previewOnHold { model.preview(.item(item)) }
                     }
                     if model.matches.isEmpty {
                         Text(model.query.isEmpty ? "Type to search what's in the keyboard" : "No matches").font(.subheadline).foregroundStyle(.secondary).frame(height: 36).padding(.horizontal, 8)
                     }
                 }
             }
+            .scrollEdgeEffectHidden()
         }
     }
 }

@@ -184,6 +184,26 @@ final class PhoneUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cupertino'")).firstMatch.tap()
         XCTAssertTrue((editor.value as? String ?? "").contains("Cupertino"), "tapping a clipping didn't insert it")
 
+        // Touch and hold shows all of it, and inserts only when asked.
+        let before = editor.value as? String ?? ""
+        // The app's own list, behind the sheet, has the same clipping as "Text, The train…".
+        let train = app.buttons.matching(NSPredicate(format: "label CONTAINS 'platform 3' AND NOT label BEGINSWITH 'Text'")).firstMatch
+        train.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Insert"].waitForExistence(timeout: 3), "holding a clipping didn't open the preview")
+        shoot("keyboard-preview")
+        XCTAssertEqual(editor.value as? String, before, "opening the preview inserted the clipping")
+        app.buttons["cancel-preview"].tap()
+        XCTAssertTrue(app.buttons["Insert"].waitForNonExistence(timeout: 3))
+        XCTAssertEqual(editor.value as? String, before)
+        train.press(forDuration: 1)
+        app.buttons["Insert"].tap()
+        XCTAssertTrue((editor.value as? String ?? "").contains("platform 3"), "Insert in the preview didn't insert it")
+        // Dragging that starts on a clipping still scrolls.
+        let top = train.frame.minY
+        train.swipeUp(velocity: .slow)
+        XCTAssertTrue(!train.exists || train.frame.minY < top - 10, "the list no longer scrolls")
+        XCTAssertFalse(app.buttons["Insert"].exists, "scrolling opened a preview")
+
         app.buttons["Letters"].tap()
         shoot("keyboard-typing")
         app.buttons["h"].tap(); app.buttons["i"].tap()
@@ -194,7 +214,7 @@ final class PhoneUITests: XCTestCase {
         for key in ["t", "r", "a", "i", "n"] { app.buttons[key].tap() }
         shoot("keyboard-search")
         app.buttons["Insert"].tap()
-        XCTAssertTrue((editor.value as? String ?? "").contains("platform 3"), "search didn't insert the first match")
+        XCTAssertEqual((editor.value as? String ?? "").components(separatedBy: "platform 3").count, 3, "search didn't insert the first match")
 
         app.buttons["Snippets"].tap()
         shoot("keyboard-snippets")

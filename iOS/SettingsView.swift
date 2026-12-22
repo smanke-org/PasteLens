@@ -237,7 +237,7 @@ struct KeyboardHelp: View {
             }
             Section {
             } footer: {
-                Text("The keyboard inserts recent and pinned clippings, pastebins and snippets, and works without a network connection. It shows what the app last saved for it, so open PasteLens now and then to keep it current.\n\nYour clippings are stored encrypted, and iOS gives a keyboard the key only with Allow Full Access on. Without it, the keyboard can still type. It never sends anything anywhere and never records what you type.")
+                Text("The keyboard inserts recent and pinned clippings, pastebins and snippets. Tap one to insert it, or touch and hold to read all of it first. It works without a network connection. It shows what the app last saved for it, so open PasteLens now and then to keep it current.\n\nYour clippings are stored encrypted, and iOS gives a keyboard the key only with Allow Full Access on. Without it, the keyboard can still type. It never sends anything anywhere and never records what you type.")
             }
         }
         .navigationTitle("Keyboard").navigationBarTitleDisplayMode(.inline)

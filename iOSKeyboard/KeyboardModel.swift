@@ -25,6 +25,13 @@ final class KeyboardModel {
     /// Why a snippet can't be inserted, shown in place of the list until dismissed.
     var problem: String?
 
+    /// A clipping or snippet being read in full before it's inserted.
+    enum Preview {
+        case item(KeyboardSnapshot.Item)
+        case snippet(Snippet)
+    }
+    private(set) var previewing: Preview?
+
     // Filling in a snippet's fields
     private(set) var snippet: Snippet?
     private(set) var fields: [Template.Field] = []
@@ -38,6 +45,7 @@ final class KeyboardModel {
     private var proxy: (any UITextDocumentProxy)? { controller?.textDocumentProxy }
 
     func load() {
+        previewing = nil
         Task {
             let snapshot = await Task.detached(priority: .userInitiated) { () -> KeyboardSnapshot? in
                 do { return try SharedAccess.openToRead()?.readSnapshot() } catch {
@@ -139,15 +147,56 @@ final class KeyboardModel {
         matches = new.trimmingCharacters(in: .whitespaces).isEmpty ? [] : Array(snapshot.search(new).prefix(30))
     }
 
+    // MARK: Previewing
+
+    func preview(_ new: Preview) {
+        click()
+        previewing = new
+    }
+
+    func closePreview() { previewing = nil }
+
+    func insertPreviewed() {
+        let previewed = previewing
+        previewing = nil
+        switch previewed {
+        case .item(let item): insert(item)
+        case .snippet(let snippet): insert(snippet)
+        case nil: break
+        }
+    }
+
+    var previewTitle: String {
+        switch previewing {
+        case .item(let item): item.title
+        case .snippet(let snippet): snippet.name
+        case nil: ""
+        }
+    }
+
+    /// Snippets show their dates filled in, and the names of what's still to be filled in.
+    var previewText: String {
+        switch previewing {
+        case .item(let item): return item.text
+        case .snippet(let snippet):
+            let inputs = Dictionary(Template.fields(in: snippet.template).map { ($0.name, "[\($0.name)]") }, uniquingKeysWith: { first, _ in first })
+            return Template.expand(snippet.template, clipboard: "[Clipboard]", inputs: inputs).text
+        case nil: return ""
+        }
+    }
+
     // MARK: Inserting
 
     func insert(_ item: KeyboardSnapshot.Item) {
+        // Lifting the finger that opened a preview isn't a tap.
+        guard previewing == nil else { return }
         click()
         proxy?.insertText(item.text)
         if mode == .search { show(.browse) }
     }
 
     func insert(_ snippet: Snippet) {
+        guard previewing == nil else { return }
         click()
         if snippet.template.contains("{clipboard"), !hasFullAccess {
             problem = "“\(snippet.name)” inserts what's on the clipboard. iOS lets a keyboard read that only with Allow Full Access on, in Settings › Apps › PasteLens › Keyboards."
