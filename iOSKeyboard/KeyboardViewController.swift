@@ -3,7 +3,8 @@ import SwiftUI
 import UIKit
 
 /// The PasteLens keyboard. It reads the sealed snapshot the app leaves in the shared folder
-/// and never writes anything, so it works without Allow Full Access.
+/// and never writes anything. Without Allow Full Access iOS closes the keychain to it (error
+/// -25291 on a real iPhone, though not in the simulator), so it can type but can't unseal the clippings.
 final class KeyboardViewController: UIInputViewController {
     private let model = KeyboardModel()
     private var height: NSLayoutConstraint?

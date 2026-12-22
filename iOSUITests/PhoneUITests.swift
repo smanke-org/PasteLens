@@ -132,7 +132,8 @@ final class PhoneUITests: XCTestCase {
         app.buttons["Done"].tap()
     }
 
-    /// Turns the keyboard on in Settings, as people do. Allow Full Access stays off.
+    /// Turns the keyboard on in Settings, as people do. Allow Full Access stays off, which only
+    /// the simulator lets the keyboard show clippings with.
     private func turnOnKeyboard() {
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.terminate()

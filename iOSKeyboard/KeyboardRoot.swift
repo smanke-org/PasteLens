@@ -59,6 +59,8 @@ private struct TabStrip: View {
                     }
                 }
             }
+            // Otherwise iOS blurs the tabs, being so near the keyboard's top edge.
+            .scrollEdgeEffectHidden()
         }
     }
 
@@ -88,7 +90,7 @@ private struct BrowseArea: View {
                 case .missing:
                     message(model.hasFullAccess
                             ? "Open PasteLens to fill the keyboard with your clippings."
-                            : "Open PasteLens to fill the keyboard with your clippings. If you already have, turn on Allow Full Access in Settings › Apps › PasteLens › Keyboards.")
+                            : "To see your clippings here, turn on Allow Full Access in Settings › Apps › PasteLens › Keyboards. Typing works without it.")
                 case .ready(let snapshot): list(snapshot)
                 }
             }
@@ -110,6 +112,7 @@ private struct BrowseArea: View {
             Text(empty ? "Nothing here yet" : "Updated \(snapshot.writtenAt.formatted(.relative(presentation: .named)))")
                 .font(.caption).foregroundStyle(.secondary).padding(.vertical, empty ? 30 : 6)
         }
+        .scrollEdgeEffectHidden()
         .id(model.tab)
     }
 

@@ -231,12 +231,13 @@ struct KeyboardHelp: View {
             Section("Turn It On") {
                 Text("1. Open Settings, then Apps, then PasteLens, then Keyboards.")
                 Text("2. Turn on PasteLens.")
-                Text("3. In any app, hold the globe key and choose PasteLens.")
+                Text("3. Turn on Allow Full Access.")
+                Text("4. In any app, hold the globe key and choose PasteLens.")
                 if let url = URL(string: UIApplication.openSettingsURLString) { Link("Open Settings", destination: url) }
             }
             Section {
             } footer: {
-                Text("The keyboard inserts recent and pinned clippings, pastebins and snippets, and works without a network connection. It shows what the app last saved for it, so open PasteLens now and then to keep it current.\n\nAllow Full Access is optional. PasteLens uses it only for snippets that insert what's on the clipboard. The keyboard never sends anything anywhere.")
+                Text("The keyboard inserts recent and pinned clippings, pastebins and snippets, and works without a network connection. It shows what the app last saved for it, so open PasteLens now and then to keep it current.\n\nYour clippings are stored encrypted, and iOS gives a keyboard the key only with Allow Full Access on. Without it, the keyboard can still type. It never sends anything anywhere and never records what you type.")
             }
         }
         .navigationTitle("Keyboard").navigationBarTitleDisplayMode(.inline)
