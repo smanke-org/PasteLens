@@ -112,12 +112,18 @@ struct ClipboardOffer: View {
     @State private var clipboard = Clipboard.shared
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 4) {
+            // At the other end from Paste, so neither is tapped for the other.
+            Button { withAnimation { clipboard.dismiss() } } label: {
+                Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .buttonStyle(.borderless).foregroundStyle(.secondary).accessibilityLabel("Dismiss")
+            .padding(.leading, -14) // lines the X itself up with the rows below
             VStack(alignment: .leading, spacing: 2) {
                 Text(clipboard.waiting ?? "").font(.subheadline.weight(.semibold))
                 Text("Tap Paste to add it").font(.caption).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: 8)
             PasteButton(supportedContentTypes: ItemReader.accepted) { providers in
                 Task { @MainActor in
                     await clipboard.add(providers, to: library, bin: bin)
@@ -125,8 +131,6 @@ struct ClipboardOffer: View {
                 }
             }
             .buttonBorderShape(.capsule)
-            Button("Dismiss", systemImage: "xmark") { withAnimation { clipboard.dismiss() } }
-                .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)
         .listRowBackground(Color.accentColor.opacity(0.10))
