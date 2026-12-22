@@ -73,7 +73,7 @@ final class Preferences {
     var alwaysPlain: Bool { didSet { save(Key.alwaysPlain, alwaysPlain) } }
     var releaseToPaste: Bool { didSet { save(Key.releaseToPaste, releaseToPaste) } }
     var moveToTop: Bool { didSet { save(Key.moveToTop, moveToTop) } }
-    /// How a clipping is pasted from the history window: double-click, the right-click menu, or both.
+    /// How a clipping is pasted from the Clipboard Library: double-click, the right-click menu, or both.
     var windowPaste: WindowPaste { didSet { save(Key.windowPaste, windowPaste.rawValue) } }
     /// Whether the menu bar menu lists the most recent clippings.
     var menuRecents: Bool { didSet { save(Key.menuRecents, menuRecents) } }
@@ -278,7 +278,7 @@ enum Appearance: String, CaseIterable, Identifiable {
     }
 }
 
-/// How the history window pastes a clipping into the app that was in front.
+/// How the Clipboard Library pastes a clipping into the app that was in front.
 enum WindowPaste: String, CaseIterable, Identifiable {
     case doubleClick, rightClick, both
     var id: String { rawValue }
@@ -302,7 +302,7 @@ enum HotKeyAction: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .quickPaste: "Quick Paste"
-        case .mainWindow: "Open PasteLens"
+        case .mainWindow: "Open Clipboard Library"
         case .pastePlain: edition("Paste as Plain Text", appStore: "Make Clipboard Plain Text")
         case .pasteFromStack: edition("Paste Next from Stack", appStore: "Copy Next from Stack")
         case .showStack: "Show Stack"

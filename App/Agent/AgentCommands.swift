@@ -4,7 +4,7 @@ import PasteLensSync
 
 /// Everything an agent can do in PasteLens. Add a command here and the CLI, `help`, and the
 /// MCP tools all get it. Each `run` is on the main actor and calls the same ClipStore,
-/// Paster and window code as the History window, the menu bar menu and pastelens:// links,
+/// Paster and window code as the Clipboard Library, the menu bar menu and pastelens:// links,
 /// so the windows update live.
 ///
 /// Privacy: clippings that look like secrets (`sensitive`) are listed by title only; their
@@ -32,7 +32,7 @@ enum AgentCommands {
                     "stack": StackController.shared.items.count,
                     "sync": sync.enabled ? sync.status.summary : "Off",
                     "pasteAllowed": pasteAllowed,
-                    "historyWindowOpen": NSApp.windows.contains { $0.isVisible && $0.title == "PasteLens" && !($0 is NSPanel) }]
+                    "historyWindowOpen": MainWindow.shared.isOpen]
         },
 
         // MARK: Clippings
@@ -198,7 +198,7 @@ enum AgentCommands {
             }
             return ["copied": short(clip.id), "title": title(clip)]
         },
-        AgentCommand(name: "clips delete", summary: "Delete clippings, on every Mac that syncs, as Delete in the History window does. Without --yes it only shows what it would delete.",
+        AgentCommand(name: "clips delete", summary: "Delete clippings, on every Mac that syncs, as Delete in the Clipboard Library does. Without --yes it only shows what it would delete.",
                      params: [.init(name: "ids", required: true, positional: true, help: "clipping ids, separated by commas")],
                      example: "pastelens clips delete 3f2a9c1e --yes --json", destructive: true) { args in
             let clips = try findClips(args.required("ids"))
@@ -209,7 +209,7 @@ enum AgentCommands {
             ClipStore.shared.delete(clips.map(\.id), sound: false)
             return ["deleted": clips.map { short($0.id) }]
         },
-        AgentCommand(name: "history clear", summary: "Clear History, as the History window's Clear History does: pinned clippings and those in pastebins stay. Without --yes it only shows how many would go.",
+        AgentCommand(name: "history clear", summary: "Clear History, as the Clipboard Library's Clear History does: pinned clippings and those in pastebins stay. Without --yes it only shows how many would go.",
                      example: "pastelens history clear --yes --json", destructive: true) { args in
             let store = ClipStore.shared
             let history = store.db.page(.history, limit: Int.max)

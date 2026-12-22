@@ -196,7 +196,7 @@ struct HistorySettings: View {
                     ForEach(WindowPaste.allCases) { Text($0.title).tag($0) }
                 }
                 #endif
-            } header: { Text("History window") } footer: {
+            } header: { Text("Clipboard Library") } footer: {
                 Text(edition("Pastes into the app you were using when you opened the window, then closes the window.", appStore: "Copies the clipping, closes the window and returns to the app you were using, ready for ⌘V."))
                     .font(.caption).foregroundStyle(.secondary)
             }

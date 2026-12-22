@@ -114,7 +114,7 @@ struct ActivitySettings: View {
     }
 }
 
-/// History window › Activity, middle column: All Macs and each Mac, to choose what the graphs show.
+/// Clipboard Library › Activity, middle column: All Macs and each Mac, to choose what the graphs show.
 struct ActivityMacList: View {
     @Bindable var state: MainState
     @State private var store = ActivityStore.shared
@@ -136,7 +136,8 @@ struct ActivityMacList: View {
                 Text("Turn on sync to see your other Macs here.").font(.caption).foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("Activity")
+        .navigationTitle(MainWindow.title)
+        .navigationSubtitle("Activity")
         .onAppear { if sync.enabled { sync.pull() } }
     }
 
@@ -153,7 +154,7 @@ struct ActivityMacList: View {
     }
 }
 
-/// History window › Activity, right column: both graphs for the Mac chosen in the middle.
+/// Clipboard Library › Activity, right column: both graphs for the Mac chosen in the middle.
 struct ActivityDetail: View {
     @Bindable var state: MainState
     @State private var store = ActivityStore.shared

@@ -67,7 +67,8 @@ struct FilterList: View {
         .alert("Import", isPresented: Binding(get: { importReport != nil }, set: { if !$0 { importReport = nil } })) {
             Button("OK") {}
         } message: { Text(importReport ?? "") }
-        .navigationTitle("Filters")
+        .navigationTitle(MainWindow.title)
+        .navigationSubtitle("Filters")
     }
 
     func row(_ filter: Filter) -> some View {
@@ -434,7 +435,8 @@ struct SnippetList: View {
                 state.selection = [snippet.id]
             } label: { Label("New Snippet", systemImage: "plus") }
         }
-        .navigationTitle("Snippets")
+        .navigationTitle(MainWindow.title)
+        .navigationSubtitle("Snippets")
     }
 }
 

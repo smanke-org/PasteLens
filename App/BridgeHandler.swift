@@ -245,7 +245,7 @@ enum BridgeHandler {
             }
             return ["ok": true]
         case "debug-main-section":
-            // Where the History window's sidebar selection sits, as an index into its rows.
+            // Where the Clipboard Library's sidebar selection sits, as an index into its rows.
             let state = MainWindow.shared.state
             return ["index": MainWindow.shared.sidebarSections().firstIndex(of: state.section) ?? -1,
                     "count": MainWindow.shared.sidebarSections().count,
@@ -254,7 +254,7 @@ enum BridgeHandler {
         case "debug-focus":
             // Puts focus in the key window's first view of a kind (NSSearchField, NSTextView, NSTextField).
             guard let window = NSApp.keyWindow, let root = window.contentView?.superview else { return ["ok": false] }
-            // "list" and "sidebar" are the History window's two tables.
+            // "list" and "sidebar" are the Clipboard Library's two tables.
             if let table = args["class"] == "list" ? MainWindow.shared.listTable : args["class"] == "sidebar" ? MainWindow.shared.sidebarTable : nil {
                 return ["ok": window.makeFirstResponder(table)]
             }
