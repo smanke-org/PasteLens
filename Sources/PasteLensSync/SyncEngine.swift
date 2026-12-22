@@ -88,6 +88,7 @@ public final class SyncEngine {
     @ObservationIgnored private var pollTimer: Timer?
     @ObservationIgnored private var missingContent: Set<UUID> = []
     @ObservationIgnored private var started = false
+    @ObservationIgnored private var keyingHashes = false
     @ObservationIgnored private var activityPublishScheduled = false
     /// Bytes per record name, kept up to date as records go up, come down or are deleted.
     @ObservationIgnored private var recordSizes: [String: Int] = [:]
@@ -531,8 +532,11 @@ public final class SyncEngine {
 
     /// The clipping's bytes as a sealed asset, if they haven't gone up since they last changed.
     private func contentRecord(for id: UUID, payload: Data?, key: SymmetricKey) -> (record: CKRecord, file: URL)? {
-        guard let payload, let clip = try? SyncMerge.decode(Clipping.self, from: payload),
-              host.syncData(forKey: "ck.content.\(id.uuidString)") != Data(clip.contentHash.utf8),
+        guard let payload, let clip = try? SyncMerge.decode(Clipping.self, from: payload) else { return nil }
+        let mark = SyncCrypto.contentMark(clip.contentHash, using: key)
+        let uploaded = host.syncData(forKey: "ck.content.\(id.uuidString)")
+        // 1.3.4 and earlier noted the plain hash here, on this device.
+        guard uploaded != Data(mark.utf8), uploaded != Data(clip.contentHash.utf8),
               let content = host.content(for: id) else { return nil }
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
@@ -541,7 +545,7 @@ public final class SyncEngine {
         guard (try? sealed.write(to: file)) != nil else { return nil }
         let record = baseRecord("Content_\(id.uuidString)", type: "Content")
         record["asset"] = CKAsset(fileURL: file)
-        record["hash"] = clip.contentHash as CKRecordValue
+        record["hash"] = mark as CKRecordValue
         return (record, file)
     }
 
@@ -641,6 +645,7 @@ public final class SyncEngine {
         // A phone leaves clippings' asset files in iCloud until they're wanted.
         let keys: [String]? = host.fetchesContentWithChanges ? nil : ["data", "hash"]
         var applied = 0
+        var plain: [CKRecord] = []
         do {
             var more = true
             while more {
@@ -656,6 +661,7 @@ public final class SyncEngine {
                 for record in changes.changed {
                     remember(record)
                     if handle(record, key: key) { applied += 1 }
+                    if Self.hasPlainHash(record) { plain.append(record) }
                 }
                 token = changes.token
                 more = changes.moreComing
@@ -687,7 +693,56 @@ public final class SyncEngine {
             fetchAgain = false
             await fetchChanges()
         }
+        await keyContentHashes(plain, key: key)
         await measureCloudUsageIfNeeded()
+    }
+
+    // MARK: Plain hashes from 1.3.4 and earlier
+
+    private static func hasPlainHash(_ record: CKRecord) -> Bool {
+        record.recordType == "Content" && (record["hash"] as? String).map { !SyncCrypto.isKeyedMark($0) } ?? false
+    }
+
+    /// Replaces the plain content hashes older versions left in iCloud with keyed ones: those
+    /// just fetched, and once per device every record that came down before. Only the hash is
+    /// sent, not the content.
+    private func keyContentHashes(_ fetched: [CKRecord], key: SymmetricKey) async {
+        let doneKey = "ck.hashesKeyed"
+        let first = host.syncData(forKey: doneKey) == nil
+        guard enabled, !keyingHashes, first || !fetched.isEmpty else { return }
+        keyingHashes = true
+        defer { keyingHashes = false }
+        var complete = false
+        do {
+            var records = fetched
+            if first {
+                records = []
+                var token: Data?
+                var more = true
+                while more {
+                    let changes = try await cloud.changes(in: zoneID, since: token, desiredKeys: ["hash"])
+                    records += changes.changed.filter(Self.hasPlainHash)
+                    token = changes.token
+                    more = changes.moreComing
+                }
+            }
+            complete = true
+            for start in stride(from: 0, to: records.count, by: 150) {
+                // Sync may have been turned off, or started over with another key, meanwhile.
+                guard enabled, self.key == key else { return }
+                let batch = Array(records[start..<min(start + 150, records.count)])
+                for record in batch {
+                    record["hash"] = SyncCrypto.contentMark(record["hash"] as? String ?? "", using: key) as CKRecordValue
+                }
+                let (saved, _) = try await cloud.modify(saving: batch, deleting: [], savePolicy: .changedKeys, atomically: false)
+                for (_, result) in saved { if case .failure = result { complete = false } }
+            }
+        } catch {
+            complete = false
+            NSLog("PasteLens: couldn't replace old content hashes: \(error.localizedDescription)")
+        }
+        // Anything that failed is looked for again after the next fetch.
+        host.setSyncData(complete ? Data("1".utf8) : nil, forKey: doneKey)
     }
 
     /// Applies one fetched record. Returns true if something here changed.
@@ -715,7 +770,9 @@ public final class SyncEngine {
             if host.clip(id) != nil || missingContent.contains(id) {
                 host.storeContent(content, for: id)
                 missingContent.remove(id)
-                if let hash = record["hash"] as? String { host.setSyncData(Data(hash.utf8), forKey: "ck.content.\(id.uuidString)") }
+                if let hash = record["hash"] as? String {
+                    host.setSyncData(Data(SyncCrypto.contentMark(hash, using: key).utf8), forKey: "ck.content.\(id.uuidString)")
+                }
                 host.clippingsChanged()
             }
             return false

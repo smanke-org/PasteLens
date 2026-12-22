@@ -107,7 +107,8 @@ final class FakeCloud: SyncCloud, @unchecked Sendable {
                     continue
                 }
                 let copy = record.copy() as! CKRecord
-                let asset = (record["asset"] as? CKAsset)?.fileURL.flatMap { try? Data(contentsOf: $0) }
+                // Like CloudKit, a record saved without its asset loaded keeps the one it has.
+                let asset = (record["asset"] as? CKAsset)?.fileURL.flatMap { try? Data(contentsOf: $0) } ?? server.records[id]?.asset
                 copy["asset"] = nil
                 server.version += 1
                 server.records[id] = .init(record: copy, asset: asset, version: server.version)

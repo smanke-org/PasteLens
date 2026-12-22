@@ -1,3 +1,4 @@
+import CloudKit
 import CryptoKit
 import Foundation
 import Testing
@@ -133,6 +134,62 @@ private let passphrase = "correct horse battery"
         // It stays deleted when the phone starts again.
         try phone.reopen()
         #expect(!phone.library.library.pastebins.contains { $0.id == bin.id })
+    }
+
+    /// The hash beside each clipping's content, as anyone who can read the iCloud data sees it.
+    private var hashes: [String] {
+        server.lock.withLock { server.records.values.compactMap { $0.record["hash"] as? String } }
+    }
+
+    @Test func contentHashesDontGiveAwayTheText() async throws {
+        let (mac, phone) = try await pair { mac in mac.copy(.text("hunter2")) }
+        phone.library.add(.text("swordfish"))
+        await phone.syncNow()
+        await mac.syncNow()
+        #expect(hashes.count == 2)
+        #expect(hashes.allSatisfy(SyncCrypto.isKeyedMark))
+        for word in ["hunter2", "swordfish"] {
+            #expect(!hashes.contains { $0.contains(SyncCrypto.sha256Hex(Data(word.utf8))) })
+        }
+    }
+
+    @Test func plainHashesFromOlderVersionsAreReplaced() async throws {
+        var clips: [Clipping] = []
+        let (mac, phone) = try await pair { mac in for i in 0..<200 { clips.append(mac.copy(.text("Clipping \(i)"))) } }
+        /// As 1.3.4 leaves them in iCloud. `announced` is whether devices still have to fetch them.
+        func makePlain(_ clips: [Clipping], announced: Bool) {
+            server.lock.withLock {
+                for clip in clips {
+                    let id = server.records.keys.first { $0.recordName == "Content_\(clip.id.uuidString)" }!
+                    server.version += 1
+                    server.records[id]!.record["hash"] = clip.contentHash as CKRecordValue
+                    server.records[id]!.version = server.version
+                    if announced { server.log.append((id, false)) }
+                }
+            }
+        }
+        func assets() -> [Data] { server.lock.withLock { server.records.values.compactMap(\.asset) }.sorted { $0.lexicographicallyPrecedes($1) } }
+        let before = assets()
+        // A Mac that synced all of this with 1.3.4 and was just updated.
+        makePlain(clips, announced: false)
+        for clip in clips { mac.bookkeeping["ck.content.\(clip.id.uuidString)"] = Data(clip.contentHash.utf8) }
+        mac.bookkeeping["ck.hashesKeyed"] = nil
+        await mac.syncNow()
+        #expect(hashes.count == 200)
+        #expect(hashes.allSatisfy(SyncCrypto.isKeyedMark))
+        #expect(assets() == before)
+
+        // One more from a Mac that hasn't been updated, noticed by the phone.
+        makePlain([clips[0]], announced: true)
+        await phone.syncNow()
+        #expect(hashes.allSatisfy(SyncCrypto.isKeyedMark))
+        #expect(await phone.library.fetchedContent(for: clips[0].id)?.plainText == "Clipping 0")
+
+        // Changing only a clipping's details doesn't send its content again.
+        phone.library.setPinned(clips[0].id, true)
+        await phone.syncNow()
+        await mac.syncNow()
+        #expect(assets() == before)
     }
 
     @Test func somethingWaitingToUploadIsNotTrimmed() async throws {

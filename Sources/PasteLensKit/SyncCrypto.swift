@@ -103,6 +103,20 @@ public enum SyncCrypto {
         return payload
     }
 
+    private static let markPrefix = "k1:"
+
+    /// What's stored beside a clipping's content in iCloud to tell whether it changed: its hash,
+    /// keyed so that someone without the data key can't use it to check a guess at the text.
+    /// A mark that's already keyed comes back as it is.
+    public static func contentMark(_ hash: String, using key: SymmetricKey) -> String {
+        guard !isKeyedMark(hash) else { return hash }
+        let code = HMAC<SHA256>.authenticationCode(for: Data("PasteLens content \(hash)".utf8), using: key)
+        return markPrefix + code.map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// False for the plain hashes that 1.3.4 and earlier store.
+    public static func isKeyedMark(_ mark: String) -> Bool { mark.hasPrefix(markPrefix) }
+
     public static func sha256Hex(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
