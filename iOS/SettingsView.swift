@@ -182,7 +182,7 @@ struct SyncSetupView: View {
                 try await library.sync.setUp(passphrase: passphrase)
                 AppModel.shared.say("Sync is on", symbol: "checkmark.icloud.fill")
                 dismiss()
-            } catch { self.error = error.localizedDescription }
+            } catch { self.error = library.sync.describe(error) }
             working = false
         }
     }
@@ -214,7 +214,7 @@ struct ChangePassphraseView: View {
                         working = true
                         Task {
                             do { try await library.sync.changePassphrase(to: passphrase); AppModel.shared.say("Passphrase changed"); dismiss() }
-                            catch { self.error = error.localizedDescription }
+                            catch { self.error = library.sync.describe(error) }
                             working = false
                         }
                     }

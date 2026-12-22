@@ -939,7 +939,7 @@ public final class SyncEngine {
         if (try? await cloud.subscribe(to: zoneID, id: id)) != nil { host.defaults.set(id, forKey: "ck.subscribed") }
     }
 
-    func describe(_ error: Error) -> String {
+    public func describe(_ error: Error) -> String {
         guard let ck = error as? CKError else { return error.localizedDescription }
         switch ck.code {
         case .networkUnavailable, .networkFailure: return "Offline. PasteLens will sync when you're connected."
@@ -949,6 +949,9 @@ public final class SyncEngine {
         case .missingEntitlement, .badContainer: return "This copy of PasteLens isn't set up for iCloud."
         case .invalidArguments where ck.localizedDescription.contains("production schema"):
             return "iCloud isn't ready for PasteLens yet. It will keep trying."
+        case _ where ck.localizedDescription.contains("Invalid bundle ID"):
+            // Apple can take a while to accept a newly registered app.
+            return "iCloud doesn't recognize this version of PasteLens yet. Try again later."
         default: return ck.localizedDescription
         }
     }
