@@ -1,0 +1,252 @@
+import XCTest
+
+/// Drives the app on sample clippings in a test library. Needs the simulator only.
+@MainActor
+final class PhoneUITests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws { continueAfterFailure = false }
+
+    /// A new library name each time, so nothing is left over from an earlier run.
+    private func launch(samples: Bool = true, screen: String? = nil, extra: [String: String] = [:]) {
+        app.launchEnvironment = ["PL_TEST": "ui-\(UUID().uuidString.prefix(6))"].merging(extra) { $1 }
+        if samples { app.launchEnvironment["PL_SAMPLES"] = "1" }
+        if let screen { app.launchEnvironment["PL_SCREEN"] = screen }
+        app.launch()
+    }
+
+    private func shoot(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func see(_ text: String, _ timeout: TimeInterval = 5, file: StaticString = #filePath, line: UInt = #line) {
+        let match = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: timeout), "can't see “\(text)”", file: file, line: line)
+    }
+
+    private func row(_ text: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func place(_ name: String) -> XCUIElement { app.descendants(matching: .any)["place-\(name)"].firstMatch }
+
+    /// The sidebar is one step back on an iPhone, and slides over the list on an upright iPad.
+    private func showSidebar() {
+        guard !place("History").isHittable else { return }
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(place("History").waitForExistence(timeout: 5))
+    }
+
+    private func go(to name: String) {
+        showSidebar()
+        place(name).tap()
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // Tapping beside it puts the sidebar away.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        }
+    }
+
+    func testBrowseCopyAndFilter() {
+        launch()
+        see("The train leaves")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'ghp_'")).firstMatch.exists, "a secret shows unmasked")
+
+        // Back to the sidebar and into another list.
+        showSidebar()
+        see("Smart Pastebins")
+        shoot("sidebar")
+        go(to: "Pinned")
+        see("Apple's old address")
+        XCTAssertTrue(row("The train leaves").waitForNonExistence(timeout: 3))
+        go(to: "History")
+        see("The train leaves")
+
+        // Open one, copy it, and run a filter on it.
+        row("banana").tap()
+        app.buttons["Copy"].tap()
+        see("Copied")
+        app.buttons["Filters"].tap()
+        let search = app.searchFields["Search Filters"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        shoot("filters")
+        search.tap()
+        search.typeText("uppercase")
+        row("UPPERCASE").tap()
+        see("BANANA")
+        shoot("filter-result")
+        app.buttons["copy-result"].tap()
+        see("Copied")
+    }
+
+    func testSearch() {
+        launch()
+        see("The train leaves")
+        let search = app.searchFields["Search History"]
+        search.tap()
+        search.typeText("platform")
+        see("The train leaves")
+        XCTAssertTrue(row("banana").waitForNonExistence(timeout: 3))
+        shoot("search")
+    }
+
+    func testAddEditAndDelete() {
+        launch(samples: false)
+        dismissWelcome()
+        see("Nothing here yet")
+        shoot("empty")
+        app.buttons["New Clipping"].tap()
+        app.textViews.firstMatch.tap()
+        app.textViews.firstMatch.typeText("Written on the phone")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(row("Written on the phone").waitForExistence(timeout: 5))
+
+        row("Written on the phone").swipeLeft()
+        app.buttons["Pin"].tap()
+        showSidebar()
+        app.buttons["New Pastebin…"].tap()
+        app.textFields["Name"].tap()
+        app.textFields["Name"].typeText("Errands")
+        shoot("new-pastebin")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(place("Errands").waitForExistence(timeout: 5))
+
+        go(to: "Pinned")
+        row("Written on the phone").tap()
+        app.buttons["More"].tap()
+        app.buttons["Delete"].tap()
+        see("No pinned clippings")
+    }
+
+    func testSettingsStick() {
+        launch(samples: false, screen: "settings")
+        dismissWelcome()
+        let cellular = app.switches["Download Images on Cellular"].switches.firstMatch
+        XCTAssertTrue(cellular.waitForExistence(timeout: 5))
+        XCTAssertEqual(cellular.value as? String, "0")
+        cellular.tap()
+        XCTAssertEqual(cellular.value as? String, "1", "the switch doesn't follow the setting")
+        app.buttons["Done"].tap()
+    }
+
+    /// Turns the keyboard on in Settings, as people do. Allow Full Access stays off.
+    private func turnOnKeyboard() {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.terminate()
+        settings.launch()
+        func open(_ label: String) {
+            let target = settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == 9 OR elementType == 75 OR elementType == 48)", label)).firstMatch
+            for _ in 0..<6 where !(target.exists && target.isHittable) { settings.swipeUp(velocity: .slow) }
+            XCTAssertTrue(target.waitForExistence(timeout: 5), "no “\(label)” in Settings")
+            target.tap()
+        }
+        open("General")
+        open("Keyboard")
+        // The screen's own title says Keyboards too, so this takes the row.
+        let list = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Keyboards' AND (elementType == 9 OR elementType == 75)")).firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        list.tap()
+        sleep(1)
+        shoot("settings-keyboards")
+        let mine = settings.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'PasteLens'")).firstMatch
+        if !mine.exists {
+            settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Add New Keyboard'")).firstMatch.tap()
+            XCTAssertTrue(mine.waitForExistence(timeout: 5), "PasteLens isn't among the keyboards to add")
+            mine.tap()
+            sleep(1)
+        }
+        settings.terminate()
+    }
+
+    func testKeyboardInsertsAndTypes() throws {
+        turnOnKeyboard()
+        launch()
+        see("The train leaves")
+        app.buttons["New Clipping"].tap()
+        let editor = app.textViews.firstMatch
+        editor.tap()
+        sleep(2)
+        for _ in 0..<4 where !app.buttons["Snippets"].exists {
+            let next = app.buttons["Next keyboard"]
+            guard next.waitForExistence(timeout: 3) else { shoot("no-globe"); break }
+            next.tap()
+            sleep(1)
+            // "Quickly Change Keyboards", the first time.
+            if app.buttons["Continue"].exists { app.buttons["Continue"].tap(); sleep(1) }
+        }
+        guard app.buttons["Snippets"].waitForExistence(timeout: 5) else { shoot("keyboard-missing"); throw XCTSkip("the PasteLens keyboard isn't turned on in this simulator") }
+        sleep(1)
+        shoot("keyboard")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cupertino'")).firstMatch.tap()
+        XCTAssertTrue((editor.value as? String ?? "").contains("Cupertino"), "tapping a clipping didn't insert it")
+
+        app.buttons["Letters"].tap()
+        shoot("keyboard-typing")
+        app.buttons["h"].tap(); app.buttons["i"].tap()
+        XCTAssertTrue((editor.value as? String ?? "").hasSuffix("hi"), "typing doesn't work")
+        app.buttons["Clippings"].tap()
+
+        app.buttons["Search"].tap()
+        for key in ["t", "r", "a", "i", "n"] { app.buttons[key].tap() }
+        shoot("keyboard-search")
+        app.buttons["Insert"].tap()
+        XCTAssertTrue((editor.value as? String ?? "").contains("platform 3"), "search didn't insert the first match")
+
+        app.buttons["Snippets"].tap()
+        shoot("keyboard-snippets")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Email Signature'")).firstMatch.tap()
+        for key in ["s", "a", "m"] { app.buttons[key].tap() }
+        shoot("keyboard-fill")
+        app.buttons["Insert"].tap()
+        XCTAssertTrue((editor.value as? String ?? "").contains("sam"), "the snippet's field wasn't filled in")
+    }
+
+    func testPasteOffer() {
+        UIPasteboard.general.string = "Copied in another app"
+        launch()
+        see("New text on the clipboard")
+        shoot("paste-offer")
+        app.buttons["Paste"].firstMatch.tap()
+        XCTAssertTrue(row("Copied in another app").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["New text on the clipboard"].exists)
+        // Copying from PasteLens itself isn't something new to add.
+        row("banana").swipeRight()
+        app.buttons["Copy"].firstMatch.tap()
+        XCTAssertFalse(app.staticTexts["New text on the clipboard"].waitForExistence(timeout: 2))
+    }
+
+    /// Shares a clipping's text back to PasteLens, with a title, through the real share sheet.
+    func testShareSheet() {
+        launch()
+        row("Thanks for the quick reply").tap()
+        shoot("text-detail")
+        let share = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Share'")).firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        share.tap()
+        _ = app.otherElements["ActivityListView"].waitForExistence(timeout: 5)
+        shoot("share-sheet")
+        let target = app.cells.matching(NSPredicate(format: "label CONTAINS 'PasteLens'")).firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 5), "not in the share sheet")
+        target.tap()
+        sleep(2)
+        shoot("share-opened")
+        let title = app.textFields["Title (optional)"]
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        title.tap()
+        title.typeText("From the share sheet")
+        shoot("share-extension")
+        app.buttons["Save"].firstMatch.tap()
+        // The app takes it in when it comes back to the front.
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+        app.activate()
+        see("From the share sheet", 8)
+    }
+
+    private func dismissWelcome() {
+        let later = app.buttons["Not Now"]
+        if later.waitForExistence(timeout: 4) { shoot("welcome"); later.tap() }
+    }
+}

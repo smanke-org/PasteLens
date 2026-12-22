@@ -175,6 +175,7 @@ final class TestMac: SyncHost {
             clips[uuid] = nil
             contents[uuid] = nil
             library.filters.removeAll { $0.id == uuid }
+            library.pastebins.removeAll { $0.id == uuid }
             return nil
         }
         tombstones[record.key] = nil
@@ -183,6 +184,9 @@ final class TestMac: SyncHost {
         case .filter:
             library.filters.removeAll { $0.id == uuid }
             library.filters.append(try! SyncMerge.decode(Filter.self, from: record.payload!))
+        case .pastebin:
+            library.pastebins.removeAll { $0.id == uuid }
+            library.pastebins.append(try! SyncMerge.decode(Pastebin.self, from: record.payload!))
         default: break
         }
         return nil

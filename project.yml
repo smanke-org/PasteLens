@@ -6,6 +6,8 @@
 #   Release   GitHub build: archived, then exported for Developer ID by build_app.sh, which
 #             has Xcode fetch the Developer ID provisioning profile CloudKit needs.
 #   AppStore  Sandboxed, no updater (APPSTORE flag). Archive it from Xcode.
+# PasteLensPhone (iOS/, with its keyboard and share extension) is the iPhone and iPad app. It has
+# its own listing, bundle ID and version number; Release and AppStore build it the same way.
 # All three sync through CloudKit (container iCloud.com.smanke.PasteLens), so the app is
 # signed automatically with a provisioning profile. The helper tools need no profile.
 name: PasteLens
@@ -13,6 +15,7 @@ options:
   bundleIdPrefix: com.smanke
   deploymentTarget:
     macOS: "26.0"
+    iOS: "26.0"
   createIntermediateGroups: true
 packages:
   PasteLensKit:
@@ -43,6 +46,20 @@ settings:
       CODE_SIGN_STYLE: Automatic
       CODE_SIGN_IDENTITY: "Apple Development"
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: APPSTORE
+settingGroups:
+  # Undoes the Mac's signing and architectures, which the project sets for everything.
+  phone:
+    base:
+      CODE_SIGN_STYLE: Automatic
+      CODE_SIGN_IDENTITY: "Apple Development"
+      OTHER_CODE_SIGN_FLAGS: ""
+      ENABLE_HARDENED_RUNTIME: NO
+      ARCHS: "$(ARCHS_STANDARD)"
+      TARGETED_DEVICE_FAMILY: "1,2"
+      MARKETING_VERSION: "1.0"
+      CURRENT_PROJECT_VERSION: "1"
+      SUPPORTS_MACCATALYST: NO
+      SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
 targets:
   PasteLens:
     type: application
@@ -120,7 +137,90 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Resources/Helper-AppStore.entitlements
           GENERATE_INFOPLIST_FILE: YES
           CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+  PasteLensPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOS
+      - path: iOSShared
+    dependencies:
+      - package: PasteLensKit
+        product: PasteLensKit
+      - package: PasteLensKit
+        product: PasteLensSync
+      - sdk: AppIntents.framework
+      - target: PasteLensKeyboard
+      - target: PasteLensShare
+    settings:
+      groups: [phone]
+      base:
+        PRODUCT_NAME: PasteLens
+        PRODUCT_MODULE_NAME: PasteLensPhone
+        PRODUCT_BUNDLE_IDENTIFIER: com.smanke.PasteLens.ios
+        INFOPLIST_FILE: iOS/Info.plist
+        CODE_SIGN_ENTITLEMENTS: iOS/PasteLens.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: iOS/PasteLens-Debug.entitlements
+  PasteLensKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: iOSKeyboard
+      - path: iOSShared
+    dependencies:
+      - package: PasteLensKit
+        product: PasteLensKit
+    settings:
+      groups: [phone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.smanke.PasteLens.ios.keyboard
+        INFOPLIST_FILE: iOSKeyboard/Info.plist
+        CODE_SIGN_ENTITLEMENTS: iOSShared/Extension.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+  PasteLensShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: iOSShare
+      - path: iOSShared
+    dependencies:
+      - package: PasteLensKit
+        product: PasteLensKit
+    settings:
+      groups: [phone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.smanke.PasteLens.ios.share
+        INFOPLIST_FILE: iOSShare/Info.plist
+        CODE_SIGN_ENTITLEMENTS: iOSShared/Extension.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+  PasteLensPhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [iOSUITests]
+    dependencies:
+      - target: PasteLensPhone
+    settings:
+      groups: [phone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.smanke.PasteLens.ios.uitests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
+  PasteLensPhone:
+    build:
+      targets:
+        PasteLensPhone: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [PasteLensPhoneUITests]
+    archive:
+      config: Release
   PasteLens:
     build:
       targets:

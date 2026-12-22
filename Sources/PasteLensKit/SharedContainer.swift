@@ -92,6 +92,7 @@ public struct SharedContainer: Sendable {
     // MARK: Keyboard
 
     public func write(_ snapshot: KeyboardSnapshot) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try SyncCrypto.seal(SyncMerge.encode(snapshot), using: key).write(to: snapshotFile, options: .atomic)
     }
 

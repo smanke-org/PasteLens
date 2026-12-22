@@ -8,10 +8,34 @@
 // and 32 point sizes macOS uses in Finder lists and dialogs:
 //   Resources/AppIcon.png       — full tile, used from 128pt up
 //   Resources/AppIcon-small.png — no name, larger symbol, used at 16-64pt
+//
+// and the iPhone app's icon in iOS/Assets.xcassets: full square, since iOS rounds the corners
+// itself, in the light, dark and tinted looks iOS asks for.
 
 import AppKit
 
-func renderIcon(includeName: Bool) -> NSImage {
+enum Look {
+    /// The Mac tile: rounded, with a margin.
+    case mac
+    case iOS, iOSDark, iOSTinted
+    var ink: NSColor {
+        switch self {
+        case .mac, .iOS: .black
+        case .iOSDark: NSColor(calibratedRed: 0.95, green: 0.20, blue: 0.24, alpha: 1)
+        case .iOSTinted: .white
+        }
+    }
+    /// Top-left and bottom-right of the background.
+    var body: [NSColor] {
+        switch self {
+        case .mac, .iOS: [NSColor(calibratedRed: 0.92, green: 0.13, blue: 0.18, alpha: 1.0), NSColor(calibratedRed: 0.76, green: 0.04, blue: 0.10, alpha: 1.0)]
+        case .iOSDark: [NSColor(calibratedWhite: 0.19, alpha: 1), NSColor(calibratedWhite: 0.08, alpha: 1)]
+        case .iOSTinted: [NSColor(calibratedWhite: 0.18, alpha: 1), NSColor(calibratedWhite: 0, alpha: 1)]
+        }
+    }
+}
+
+func renderIcon(includeName: Bool, look: Look = .mac) -> NSImage {
 let canvas: CGFloat = 1024
 let image = NSImage(size: NSSize(width: canvas, height: canvas))
 
@@ -21,10 +45,10 @@ guard let ctx = NSGraphicsContext.current?.cgContext else {
 }
 
 // A small margin keeps the tile from looking oversized beside other Dock icons.
-let margin = canvas * 0.045
+let margin = look == .mac ? canvas * 0.045 : 0
 let tile = CGRect(x: margin, y: margin, width: canvas - margin * 2, height: canvas - margin * 2)
 let side = tile.width
-let cornerRadius = side * 0.215
+let cornerRadius = look == .mac ? side * 0.215 : 0
 
 let tilePath = CGPath(roundedRect: tile, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
 
@@ -35,10 +59,7 @@ ctx.addPath(tilePath)
 ctx.clip()
 
 let colorSpace = CGColorSpaceCreateDeviceRGB()
-let bodyColors = [
-    NSColor(calibratedRed: 0.92, green: 0.13, blue: 0.18, alpha: 1.0).cgColor,
-    NSColor(calibratedRed: 0.76, green: 0.04, blue: 0.10, alpha: 1.0).cgColor,
-] as CFArray
+let bodyColors = look.body.map(\.cgColor) as CFArray
 let bodyGradient = CGGradient(colorsSpace: colorSpace, colors: bodyColors, locations: [0.0, 1.0])!
 ctx.drawLinearGradient(
     bodyGradient,
@@ -58,7 +79,7 @@ gloss.addCurve(
 gloss.addLine(to: CGPoint(x: tile.minX, y: tile.maxY))
 gloss.closeSubpath()
 ctx.addPath(gloss)
-ctx.setFillColor(NSColor.white.withAlphaComponent(0.10).cgColor)
+ctx.setFillColor(NSColor.white.withAlphaComponent(look == .iOSDark || look == .iOSTinted ? 0.04 : 0.10).cgColor)
 ctx.fillPath()
 
 ctx.restoreGState()
@@ -68,7 +89,7 @@ ctx.restoreGState()
 func draw(_ string: String, size: CGFloat, at point: CGPoint) {
     let attributes: [NSAttributedString.Key: Any] = [
         .font: NSFont.systemFont(ofSize: size, weight: .bold),
-        .foregroundColor: NSColor.black,
+        .foregroundColor: look.ink,
     ]
     NSAttributedString(string: string, attributes: attributes).draw(at: point)
 }
@@ -85,7 +106,7 @@ func size(of string: String, size: CGFloat) -> NSSize {
 // name is gone.
 let number = "27"
 let numberSize = side * (includeName ? 0.115 : 0.135)
-let numberInset = side * 0.075
+let numberInset = side * (look == .mac ? 0.075 : 0.095)
 let numberBox = size(of: number, size: numberSize)
 let numberCentre = CGPoint(
     x: tile.minX + numberInset + numberBox.width / 2,
@@ -99,7 +120,7 @@ ctx.restoreGState()
 
 // The element symbol, centered.
 // Without the name below it, the symbol grows and recentres to fill the tile.
-drawSymbol("Pl", in: tile, includeName: includeName, ctx: ctx)
+drawSymbol("Pl", in: tile, includeName: includeName, ctx: ctx, ink: look.ink)
 
 // Name along the bottom.
 if includeName {
@@ -124,14 +145,14 @@ return image
 /// Without the name (the 16-64pt variant) it grows a little and sits just below center,
 /// clear of the 27.
 func drawSymbol(_ symbol: String, in tile: CGRect, includeName: Bool, ctx: CGContext,
-                superscript: String? = nil) {
+                ink color: NSColor = .black, superscript: String? = nil) {
     let side = tile.width
     let capTarget = side * (includeName ? 0.435 : 0.46)
     let maxWidth = side * (includeName ? 0.66 : 0.70)
     func font(_ size: CGFloat) -> NSFont { NSFont.systemFont(ofSize: size, weight: .bold) }
     func line(_ text: String, _ size: CGFloat) -> CTLine {
         CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
-            .font: font(size), .foregroundColor: NSColor.black,
+            .font: font(size), .foregroundColor: color,
         ]))
     }
     func ink(_ text: String, _ size: CGFloat) -> CGRect {
@@ -180,3 +201,19 @@ func write(_ image: NSImage, to path: String) throws {
 
 try write(renderIcon(includeName: true), to: "Resources/AppIcon.png")
 try write(renderIcon(includeName: false), to: "Resources/AppIcon-small.png")
+
+/// App Store icons must be exactly 1024 pixels with no alpha channel.
+func writeOpaque(_ image: NSImage, to path: String) throws {
+    let side = 1024
+    let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    ctx.interpolationQuality = .high
+    ctx.draw(image.cgImage(forProposedRect: nil, context: nil, hints: nil)!, in: CGRect(x: 0, y: 0, width: side, height: side))
+    try NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
+    print("Wrote \(path)")
+}
+
+let set = "iOS/Assets.xcassets/AppIcon.appiconset"
+try writeOpaque(renderIcon(includeName: true, look: .iOS), to: "\(set)/AppIcon.png")
+try writeOpaque(renderIcon(includeName: true, look: .iOSDark), to: "\(set)/AppIcon-dark.png")
+try writeOpaque(renderIcon(includeName: true, look: .iOSTinted), to: "\(set)/AppIcon-tinted.png")

@@ -108,6 +108,33 @@ private let passphrase = "correct horse battery"
         #expect(mac.sync.devices.first?.kind == "iPhone")
     }
 
+    @Test func pastebinsMadeAndDeletedOnThePhoneReachTheMac() async throws {
+        var clip: Clipping!
+        let (mac, phone) = try await pair { mac in clip = mac.copy(.text("shopping list"), daysAgo: 20) }
+        let library = phone.library!
+        var bin = Pastebin(name: "Errands")
+        library.savePastebin(bin)
+        library.setInPastebin(clip.id, bin.id, true)
+        bin = try #require(library.library.pastebins.first { $0.id == bin.id })
+        bin.name = "Chores"
+        library.savePastebin(bin)
+        await phone.syncNow()
+        await mac.syncNow()
+        #expect(mac.library.pastebins.first { $0.id == bin.id }?.name == "Chores")
+        #expect(mac.clips[clip.id]?.pastebinIDs == [bin.id])
+
+        library.deletePastebin(bin.id)
+        #expect(library.clip(clip.id)?.inHistory == true)
+        await phone.syncNow()
+        await mac.syncNow()
+        #expect(!mac.library.pastebins.contains { $0.id == bin.id })
+        #expect(mac.clips[clip.id]?.inHistory == true)
+        #expect(mac.clips[clip.id]?.pastebinIDs == [])
+        // It stays deleted when the phone starts again.
+        try phone.reopen()
+        #expect(!phone.library.library.pastebins.contains { $0.id == bin.id })
+    }
+
     @Test func somethingWaitingToUploadIsNotTrimmed() async throws {
         let (mac, phone) = try await pair()
         phone.cloud.offline = true

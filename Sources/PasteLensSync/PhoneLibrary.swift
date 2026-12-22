@@ -114,10 +114,11 @@ public final class PhoneLibrary {
     }
 
     // MARK: Settings
+    // Each reads `revision` so views showing a setting notice when it changes, here or by sync.
 
     /// Days of History the phone keeps; 0 keeps everything.
     public var historyDays: Int {
-        get { defaults.integer(forKey: SettingKey.historyDays) }
+        get { _ = revision; return defaults.integer(forKey: SettingKey.historyDays) }
         set {
             let old = historyDays
             defaults.set(newValue, forKey: SettingKey.historyDays)
@@ -129,17 +130,17 @@ public final class PhoneLibrary {
     }
 
     public var imagesOnCellular: Bool {
-        get { defaults.bool(forKey: SettingKey.imagesOnCellular) }
+        get { _ = revision; return defaults.bool(forKey: SettingKey.imagesOnCellular) }
         set { defaults.set(newValue, forKey: SettingKey.imagesOnCellular); changed() }
     }
 
     public var detectSecrets: Bool {
-        get { defaults.bool(forKey: SettingKey.detectSecrets) }
+        get { _ = revision; return defaults.bool(forKey: SettingKey.detectSecrets) }
         set { defaults.set(newValue, forKey: SettingKey.detectSecrets); sync.settingChanged(SettingKey.detectSecrets); changed() }
     }
 
     public var secretMinutes: Int {
-        get { max(defaults.integer(forKey: SettingKey.secretMinutes), 1) }
+        get { _ = revision; return max(defaults.integer(forKey: SettingKey.secretMinutes), 1) }
         set { defaults.set(newValue, forKey: SettingKey.secretMinutes); sync.settingChanged(SettingKey.secretMinutes); changed() }
     }
 
@@ -277,6 +278,33 @@ public final class PhoneLibrary {
             if !inside, clip.pastebinIDs.isEmpty { clip.copiedAt = Date() }
             clip.inHistory = clip.pastebinIDs.isEmpty
         }
+    }
+
+    /// Adds a pastebin at the end of the list, or saves changes to one.
+    public func savePastebin(_ bin: Pastebin) {
+        var bin = bin
+        bin.updatedAt = Date()
+        if let i = library.pastebins.firstIndex(where: { $0.id == bin.id }) { library.pastebins[i] = bin } else {
+            bin.order = (library.pastebins.map(\.order).max() ?? 0) + 1
+            library.pastebins.append(bin)
+        }
+        saveLibrary()
+        sync.mark(.pastebin, bin.id.uuidString)
+        changed()
+        scheduleSnapshot()
+    }
+
+    /// Deletes a pastebin everywhere. What was in it goes back to History.
+    public func deletePastebin(_ id: UUID) {
+        for clip in db.ids(.pastebin(id)) { setInPastebin(clip, id, false) }
+        library.pastebins.removeAll { $0.id == id }
+        let key = "pastebin:\(id.uuidString)", now = Date()
+        try? db.setTombstone(key, at: now)
+        vault.set([("tomb/" + key, try? SyncMerge.encode(now))])
+        saveLibrary()
+        sync.mark(.pastebin, id.uuidString)
+        changed()
+        scheduleSnapshot()
     }
 
     /// Deletes clippings here and on every synced device, because someone asked to.
