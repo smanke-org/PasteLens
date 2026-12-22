@@ -684,8 +684,13 @@ struct QuickPasteView: View {
                 Text("\(model.marked.count) picked").fontWeight(.semibold)
                 hint("⌃1–9", "Move to pastebin"); hint("⌘S", "Stack"); hint("⎋", "Clear")
             } else {
-                hint("↩", "Paste"); hint("⇧↩", "Plain"); hint("⌘↩", "Filter"); hint("⌥↩", "Type")
-                hint("⇥", "Pastebin"); hint("⌥⇥", "View"); hint("⌘-click", "Pick several"); hint("⌃1–9", "Move")
+                // As many as fit: a narrow panel leaves out the ones at the end.
+                ViewThatFits(in: .horizontal) {
+                    ForEach(Array(stride(from: hints.count, through: 1, by: -1)), id: \.self) { n in
+                        HStack(spacing: 12) { ForEach(hints.prefix(n), id: \.key) { hint($0.key, $0.label) } }
+                    }
+                }
+                .layoutPriority(1)
             }
             Spacer(minLength: 8)
             if model.filterMode == nil, model.source.scope != nil, let found = model.found {
@@ -702,7 +707,13 @@ struct QuickPasteView: View {
         .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.vertical, 6)
     }
 
+    /// Most useful first.
+    var hints: [(key: String, label: String)] {
+        [("↩", "Paste"), ("⇧↩", "Plain"), ("⌘↩", "Filter"), ("⌘O", "Open in Library"), ("⇥", "Pastebin"),
+         ("⌃1–9", "Move"), ("⌘-click", "Pick several"), ("⌥↩", "Type"), ("⌥⇥", "View")]
+    }
+
     func hint(_ key: String, _ label: String) -> some View {
-        HStack(spacing: 3) { Text(key).fontWeight(.semibold); Text(label) }
+        HStack(spacing: 3) { Text(key).fontWeight(.semibold); Text(label) }.lineLimit(1).fixedSize()
     }
 }

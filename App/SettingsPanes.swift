@@ -189,7 +189,7 @@ struct HistorySettings: View {
                 Picker("Paste a clipping with", selection: $prefs.windowPaste) {
                     ForEach(WindowPaste.allCases) { Text($0.title).tag($0) }
                 }
-            } header: { Text("History window") } footer: {
+            } header: { Text("Clipboard Library") } footer: {
                 Text("Pastes into the app you were using when you opened the window, then closes the window.")
                     .font(.caption).foregroundStyle(.secondary)
             }

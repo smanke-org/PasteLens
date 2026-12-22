@@ -15,11 +15,14 @@ extension View {
 @MainActor
 final class MainWindow: NSObject, NSWindowDelegate {
     static let shared = MainWindow()
+    /// The window's name in its title bar; the section showing goes in the subtitle.
+    static let title = "Clipboard Library"
     private var window: NSWindow?
     #if DEBUG
     var debugWindow: NSWindow? { window }
     #endif
     let state = MainState()
+    var isOpen: Bool { window?.isVisible ?? false }
     /// The app that was in front when the window opened: pasting goes back to it.
     private var previousApp: NSRunningApplication?
     private var resignObserver: Any?
@@ -33,7 +36,7 @@ final class MainWindow: NSObject, NSWindowDelegate {
             let window = EscapeClosingWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 680),
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                                   backing: .buffered, defer: false)
-            window.title = "PasteLens"
+            window.title = Self.title
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.contentView = NSHostingView(rootView: MainView(state: state))
@@ -56,7 +59,8 @@ final class MainWindow: NSObject, NSWindowDelegate {
             }
         }
         if let clip {
-            state.section = .clips(.history)
+            // A clipping that's only in a pastebin isn't listed in History.
+            state.section = .clips(ClipStore.shared.clip(clip)?.inHistory == false ? .all : .history)
             state.selection = [clip]
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -616,8 +620,9 @@ struct ClipList: View {
             Text("Every clipping in History is deleted, on all your Macs if sync is on. Clippings in your pastebins and pinned clippings stay.")
         }
         .sheet(item: $shortcutFor) { ClipShortcutSheet(clip: $0) }
-        .navigationTitle(title)
-        .navigationSubtitle(SearchCount.text(found, query: state.query))
+        .safeAreaInset(edge: .bottom, spacing: 0) { QuickPasteTip() }
+        .navigationTitle(MainWindow.title)
+        .navigationSubtitle([title, SearchCount.text(found, query: state.query)].filter { !$0.isEmpty }.joined(separator: " · "))
     }
 
     var title: String {
@@ -666,6 +671,29 @@ struct ClipList: View {
 
     func merge(_ separator: String) {
         if let clip = store.merge(ordered(state.selection), separator: separator) { state.selection = [clip.id] }
+    }
+}
+
+/// Under the clippings until it's dismissed, once: Quick Paste is the quicker way to paste.
+/// Left out while Quick Paste has no shortcut to name.
+struct QuickPasteTip: View {
+    static let dismissedKey = "quickPasteTipDismissed"
+    @AppStorage(QuickPasteTip.dismissedKey, store: AppDefaults.store) private var dismissed = false
+
+    var body: some View {
+        if !dismissed, let key = Preferences.shared.hotKey(.quickPaste) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "lightbulb").foregroundStyle(.tint)
+                Text("Just want to paste? Press \(key.display) in any app.")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button { dismissed = true } label: { Image(systemName: "xmark").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain).help("Dismiss this tip").accessibilityLabel("Dismiss")
+            }
+            .font(.callout).padding(10)
+            .background(.bar)
+            .overlay(alignment: .top) { Divider() }
+        }
     }
 }
 

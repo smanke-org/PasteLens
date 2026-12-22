@@ -44,7 +44,7 @@ enum DebugShortcutEditor {
         let prefs = Preferences.shared
         HotKeyCenter.shared.apply()
         note("running \(AppInfo.version)")
-        note("start: Quick Paste \(prefs.hotKey(.quickPaste)?.display ?? "none"), Open PasteLens \(prefs.hotKey(.mainWindow)?.display ?? "none")")
+        note("start: Quick Paste \(prefs.hotKey(.quickPaste)?.display ?? "none"), Open Clipboard Library \(prefs.hotKey(.mainWindow)?.display ?? "none")")
 
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 640), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: ShortcutSettings())
@@ -57,7 +57,7 @@ enum DebugShortcutEditor {
             try? await Task.sleep(for: .seconds(1))
             let buttons = recorders(in: window.contentView!)
             note("recorders: \(buttons.map(\.debugTitle))")
-            // Rows follow HotKeyAction.allCases: 0 Quick Paste, 1 Open PasteLens.
+            // Rows follow HotKeyAction.allCases: 0 Quick Paste, 1 Open Clipboard Library.
             guard buttons.count >= 2, let quickKeys = prefs.hotKey(.quickPaste) else { note("FAIL: no recorders"); exit(1) }
             let button = buttons[1]
             button.performClick(nil)
@@ -94,7 +94,7 @@ enum DebugShortcutEditor {
             }
             model.finish?(.set(model.combo))
             try? await Task.sleep(for: .milliseconds(400))
-            note("after Set: Open PasteLens \(prefs.hotKey(.mainWindow)?.display ?? "none"), Quick Paste \(prefs.hotKey(.quickPaste)?.display ?? "none"), title '\(button.debugTitle)', editor closed \(button.debugModel == nil)")
+            note("after Set: Open Clipboard Library \(prefs.hotKey(.mainWindow)?.display ?? "none"), Quick Paste \(prefs.hotKey(.quickPaste)?.display ?? "none"), title '\(button.debugTitle)', editor closed \(button.debugModel == nil)")
 
             // Cancel leaves it alone; Esc cancels.
             button.performClick(nil)
@@ -107,7 +107,7 @@ enum DebugShortcutEditor {
                 }
             }
             try? await Task.sleep(for: .milliseconds(300))
-            note("after F7 then Esc: Open PasteLens \(prefs.hotKey(.mainWindow)?.display ?? "none"), editor closed \(button.debugModel == nil)")
+            note("after F7 then Esc: Open Clipboard Library \(prefs.hotKey(.mainWindow)?.display ?? "none"), editor closed \(button.debugModel == nil)")
 
             // Clear.
             button.performClick(nil)
@@ -115,7 +115,7 @@ enum DebugShortcutEditor {
             note("Clear enabled: \(button.debugModel?.original != nil)")
             button.debugModel?.finish?(.set(nil))
             try? await Task.sleep(for: .milliseconds(300))
-            note("after Clear: Open PasteLens \(prefs.hotKey(.mainWindow)?.display ?? "none"), title '\(button.debugTitle)'")
+            note("after Clear: Open Clipboard Library \(prefs.hotKey(.mainWindow)?.display ?? "none"), title '\(button.debugTitle)'")
 
             // A pastebin sheet moves the keys when it saves.
             let store = ClipStore.shared

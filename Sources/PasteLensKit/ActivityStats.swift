@@ -4,7 +4,7 @@ import Foundation
 public enum ActivityKind: String, CaseIterable, Codable, Sendable {
     /// Something copied and recorded in History (copying the same thing again counts too).
     case copy
-    /// A paste PasteLens made: Quick Paste, the History window, the menu, Stack, snippets,
+    /// A paste PasteLens made: Quick Paste, the Clipboard Library, the menu, Stack, snippets,
     /// typing text out, Shortcuts, the command-line tool and MCP.
     case paste
 }

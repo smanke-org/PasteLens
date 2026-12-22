@@ -62,7 +62,7 @@ final class SyncEngine {
     private(set) var keyringExists = false
     private(set) var pendingContent = 0
     /// About how many bytes PasteLens keeps in iCloud (sealed records plus their assets), for
-    /// the History window footer. nil until this Mac has measured the zone once.
+    /// the Clipboard Library footer. nil until this Mac has measured the zone once.
     private(set) var cloudBytes: Int?
 
     var enabled: Bool {

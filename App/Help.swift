@@ -66,7 +66,7 @@ enum Help {
             .heading("The three ways in"),
             .keys([
                 ("{hotkey:quickPaste}", "Quick Paste: a small panel at the pointer. Type to search, press Return to paste."),
-                ("{hotkey:mainWindow}", "The History window: browse, edit and organize everything."),
+                ("{hotkey:mainWindow}", "The Clipboard Library: browse, edit and organize everything."),
                 ("Menu bar icon", "Recent clippings, the Stack, filters, Pause and Settings."),
             ]),
             .heading("Allow pasting"),
@@ -107,7 +107,7 @@ enum Help {
                 ("Drag", "Drag a clipping (or your picks) onto a pastebin in the left column to move it there"),
                 ("⌘P", "Pin or unpin"),
                 ("⌘S", "Add to the Stack"),
-                ("⌘O", "Show it in the History window"),
+                ("⌘O", "Show it in the Clipboard Library"),
                 ("Delete or ⌘⌫", "Delete it"),
                 ("Right-click", "Every action for that clipping"),
             ]),
@@ -115,8 +115,8 @@ enum Help {
             .tip("The gear at the right of the search field opens Settings."),
         ]),
 
-        HelpTopic(id: "history", title: "History Window", symbol: "macwindow", blocks: [
-            .text("Press {hotkey:mainWindow} (or choose Open PasteLens in the menu bar menu) to see everything you've copied. The sidebar lists History, your pastebins, smart pastebins, Filters, Snippets and Activity. The window closes itself when you click into another app, like a menu."),
+        HelpTopic(id: "history", title: "Clipboard Library", symbol: "macwindow", blocks: [
+            .text("Press {hotkey:mainWindow} (or choose Open Clipboard Library in the menu bar menu) to see everything you've copied. The sidebar lists History, your pastebins, smart pastebins, Filters, Snippets and Activity. The window closes itself when you click into another app, like a menu."),
             .keys([
                 ("Type", "Search starts in the field at the top when the shortcut opens the window"),
                 ("↑ ↓", "Move through the list, even while the cursor is in the search field"),
@@ -138,12 +138,12 @@ enum Help {
             .heading("Smart pastebins"),
             .text("A smart pastebin fills itself from rules, like a smart folder. Match all or any of: Text, Kind, Source App, Note, Size (KB), Text Length, Age (days) and Pasteboard Type. Examples: links copied this week; anything copied from Xcode; text longer than 2,000 characters."),
             .tip("Give a pastebin its own shortcut (in its edit sheet) to open Quick Paste on just that pastebin."),
-            .tip("In Quick Paste and the History window, ⌃1 is your first pastebin, ⌃2 the second, and so on, in sidebar order."),
+            .tip("In Quick Paste and the Clipboard Library, ⌃1 is your first pastebin, ⌃2 the second, and so on, in sidebar order."),
             .tip("You can also drag clippings onto a pastebin in the sidebar (or Quick Paste's left column) to move them there. Text dragged in from another app is saved in that pastebin."),
             .heading("Export clippings as files"),
             .text("Select one or more clippings (⌘-click, ⇧-click or ⌘A) and drag them to the desktop or a Finder window. One clipping becomes one file; several land in a \"PasteLens Export\" folder. Text is saved as .txt, rich text as .rtf, images as .png, links as .webloc, and copied files as copies of the originals."),
             .tip("Hold ⌥ as you drop to get one combined text file instead."),
-            .tip("Or choose Export… (⌘E) in the History window, Quick Paste or the right-click menu to pick a folder."),
+            .tip("Or choose Export… (⌘E) in the Clipboard Library, Quick Paste or the right-click menu to pick a folder."),
         ]),
 
         HelpTopic(id: "filters", title: "Filters", symbol: "camera.filters", blocks: [
@@ -211,12 +211,12 @@ enum Help {
                 ("⌘1 – ⌘9", "Paste clipping 1 to 9"),
                 ("Tab, ⌥Tab", "Left column, top row (add ⇧ to go back)"),
                 ("⌃1 – ⌃9", "Move to pastebin 1 to 9"),
-                ("⌘C ⌘P ⌘S ⌘O", "Copy, pin, add to Stack, show in History window"),
+                ("⌘C ⌘P ⌘S ⌘O", "Copy, pin, add to Stack, show in Clipboard Library"),
                 ("⌘A, ⌘-click, ⇧-click", "Pick several"),
                 ("Delete or ⌘⌫", "Delete"),
                 ("Esc", "Step back, then close"),
             ]),
-            .heading("History window"),
+            .heading("Clipboard Library"),
             .keys([
                 ("↑ ↓ ← →", "List and sidebar, even from the search field"),
                 ("Tab / ⇧Tab", "Sidebar sections"),
@@ -244,11 +244,11 @@ enum Help {
             .text("Everything is encrypted on this Mac before it leaves. The passphrase can't be recovered, so keep it somewhere safe. Secrets never sync, and you can keep clippings on each Mac with \"Sync clippings\" off."),
             .heading("If sync stops"),
             .text("When the menu bar menu shows \"Enter Sync Passphrase…\", this Mac has lost its key, and nothing syncs until you enter the passphrase again. The menu's iCloud line shows the current status; choose it to open Settings › Sync."),
-            .text("The bottom of the History window's sidebar shows the sync status and about how much iCloud storage PasteLens uses for your synced clippings and settings. The first time, PasteLens measures what is already in iCloud; after that the number follows every change from any of your Macs."),
+            .text("The bottom of the Clipboard Library's sidebar shows the sync status and about how much iCloud storage PasteLens uses for your synced clippings and settings. The first time, PasteLens measures what is already in iCloud; after that the number follows every change from any of your Macs."),
         ]),
 
         HelpTopic(id: "activity", title: "Activity", symbol: "chart.bar.xaxis", blocks: [
-            .text("Activity counts your copies and pastes per day. Settings › Activity shows this Mac or all your Macs; the History window's Activity section shows the same graphs by Mac. Only pastes made by PasteLens are counted."),
+            .text("Activity counts your copies and pastes per day. Settings › Activity shows this Mac or all your Macs; the Clipboard Library's Activity section shows the same graphs by Mac. Only pastes made by PasteLens are counted."),
             .text("Below the graphs in Settings, Day by Day shows a square for every day, darker on busier days, with your best day, copies and pastes per active day, longest streak and active days. Copies and Pastes Add Up draws the running total, and Your Weekly Rhythm shows the average for each weekday, quiet days included. Hover over any of them for the numbers."),
         ]),
 
@@ -258,7 +258,7 @@ enum Help {
             .heading("Links"),
             .keys([
                 ("pastelens://quickpaste", "Open Quick Paste"),
-                ("pastelens://open", "Open the History window"),
+                ("pastelens://open", "Open the Clipboard Library"),
                 ("pastelens://stack", "Show the Stack"),
                 ("pastelens://paste?text=…", "Paste the given text"),
             ]),

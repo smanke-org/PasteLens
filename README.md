@@ -4,7 +4,7 @@
 
 There's no subscription, no license key and no account.
 
-<p align="center"><img src="docs/images/pastelens-history-image.jpg" width="800" alt="The PasteLens History window with a sample invoice picture selected and the text recognized in it shown below"></p>
+<p align="center"><img src="docs/images/pastelens-history-image.jpg" width="800" alt="The PasteLens Clipboard Library with a sample invoice picture selected and the text recognized in it shown below"></p>
 
 ## Download
 
@@ -26,7 +26,7 @@ Requires macOS 26 or later.
 
 - **History**: everything you copy, including text, rich text, links, colors, images and files, ready to paste again. You choose how many clippings to keep by typing a number (0 keeps everything) and, optionally, how many days.
 - **Quick Paste (⌃`)**: search and paste from any app. Search shows the clippings that contain every word you type, with a count, and falls back to close matches that allow for typos only when nothing matches exactly. ⌘1–⌘9 paste directly, ⇧↩ pastes plain text, ⌥↩ types the text out for fields that block pasting, Tab and Shift-Tab move down and up the pastebins, and Option-Tab and Shift-Option-Tab move right and left along the views across the top. There's an optional "release to paste" mode that works like ⌘⇥.
-- **History window keys**: while you search, ↑ and ↓ move through the list (⇧ extends the selection) and ↩ pastes, without leaving the search field. With the search field empty, ← and → move up and down the sidebar. Tab and Shift-Tab also step through the sidebar, and ⌃1–⌃9 move the selection to a pastebin.
+- **Clipboard Library keys**: while you search, ↑ and ↓ move through the list (⇧ extends the selection) and ↩ pastes, without leaving the search field. With the search field empty, ← and → move up and down the sidebar. Tab and Shift-Tab also step through the sidebar, and ⌃1–⌃9 move the selection to a pastebin.
 - **Pastebins and smart pastebins**: save clippings you want to keep. Smart pastebins collect clippings automatically by rules such as kind, text, source app, size or age.
 - **Filters (⌘↩ in Quick Paste)**: 50+ built in, including case styles, encoding, find and replace with a live regex tester, line operations, JSON, Markdown, HTML, translation and Apple Intelligence (summarize, fix grammar, rewrite). You can also build your own from steps, including JavaScript and shell scripts, and give any filter its own shortcut. Pin the filters you use most to the top of the Filters list, in the order you choose. The Copy with Filter menu and the menu bar menu's Filters submenu list them first.
 - **Export as files**: select any number of clippings and drag them to the desktop or Finder, or choose Export… (⌘E). Each becomes its own file (.txt, .rtf, .png, .webloc, or a copy of the original file); several land in a folder, and holding ⌥ makes one combined text file.
@@ -43,7 +43,7 @@ Requires macOS 26 or later.
   - A `pastelens` command-line tool.
   - An MCP server for AI assistants.
   - `pastelens://` URLs.
-- **Activity (Settings › Activity, and Activity in the History window)**: graphs of how many times you copied and how many times you pasted, plus a day-by-day heatmap, a running total and your weekly rhythm, widening from 7 days to a year as you use PasteLens. With sync on, each bar is split by Mac in its own color, and every Mac's totals are listed below. Only numbers are kept, and they sync encrypted like everything else.
+- **Activity (Settings › Activity, and Activity in the Clipboard Library)**: graphs of how many times you copied and how many times you pasted, plus a day-by-day heatmap, a running total and your weekly rhythm, widening from 7 days to a year as you use PasteLens. With sync on, each bar is split by Mac in its own color, and every Mac's totals are listed below. Only numbers are kept, and they sync encrypted like everything else.
 - **Import**: brings over Pastebot clippings, pastebins and `.pastebotfilter` files.
 
 ## Screenshots
@@ -59,7 +59,7 @@ Requires macOS 26 or later.
 </tr>
 <tr>
 <td width="50%" align="center"><img src="docs/images/pastelens-stack.jpg" width="300" alt="The Stack window with three queued clippings, a Collect checkbox and a First In, First Out choice"><br><sub><b>Stack.</b> Queue clippings and paste them one after another.</sub></td>
-<td width="50%"><img src="docs/images/pastelens-history-activity.jpg" alt="Activity in the History window: copies and pastes over 30 days, each bar split between a MacBook Pro and a Mac Studio"><br><sub><b>Activity.</b> How much you copy and paste, split by Mac.</sub></td>
+<td width="50%"><img src="docs/images/pastelens-history-activity.jpg" alt="Activity in the Clipboard Library: copies and pastes over 30 days, each bar split between a MacBook Pro and a Mac Studio"><br><sub><b>Activity.</b> How much you copy and paste, split by Mac.</sub></td>
 </tr>
 </table>
 

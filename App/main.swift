@@ -86,6 +86,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // menu bar item, ToolHUD hub, ShortcutsLens report, timers or updater.
         if AgentSocket.isTestRun {
             _ = ClipStore.shared
+            // The Welcome windows, menu, Quick Paste footer and Library tip, drawn to PNGs.
+            if let folder = ProcessInfo.processInfo.environment["PASTELENS_DEBUG_COMPARISON"] {
+                DebugComparison.run(folder: folder, menu: menuNeedsUpdate)
+                return
+            }
             AgentSocket.listen { await AgentRouter.handle($0) }
             // HabitLens publishing in a test copy, only when asked (HABITLENS_DEBUG_PUBLISH=1).
             if ProcessInfo.processInfo.environment["HABITLENS_DEBUG_PUBLISH"] == "1" { startHabitLens() }
@@ -181,10 +186,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
         if buildAllows && env["PASTELENS_DATA_FOLDER"] == nil { AutoUpdater.shared.start() }
         #endif
-        if newInstall {
-            AppDefaults.store.set(true, forKey: "welcomed")
-            WelcomeWindow.shared.show()
-        } else if !AppPresence.showInMenuBar && !AppPresence.showInDock {
+        // One window at most: Settings would also show What's New after an update.
+        if !WelcomeWindow.shared.showAtLaunch(newInstall: newInstall), !AppPresence.showInMenuBar, !AppPresence.showInDock {
             SettingsWindow.shared.show()
         }
     }
@@ -215,7 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = AppPresence.dockMenu(title: "Settings…", target: self, action: #selector(showSettings))
         menu.insertItem(.separator(), at: 0)
-        menu.insertItem(item("Open PasteLens", #selector(showMain)), at: 0)
+        menu.insertItem(item("Open Clipboard Library…", #selector(showMain)), at: 0)
         menu.insertItem(item("Quick Paste", #selector(quickPaste)), at: 0)
         return menu
     }
@@ -359,8 +362,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(.separator())
         }
 
-        menu.addItem(item("Quick Paste", #selector(quickPaste), hotKey: prefs.hotKey(.quickPaste)).showIcon("magnifyingglass"))
-        menu.addItem(item("Open PasteLens", #selector(showMain), hotKey: prefs.hotKey(.mainWindow)).showIcon("macwindow"))
+        let quick = item("Quick Paste", #selector(quickPaste), hotKey: prefs.hotKey(.quickPaste)).showIcon("magnifyingglass")
+        quick.subtitle = WindowComparison.quickPasteDetail
+        menu.addItem(quick)
+        let library = item("Open Clipboard Library…", #selector(showMain), hotKey: prefs.hotKey(.mainWindow)).showIcon("macwindow")
+        library.subtitle = WindowComparison.libraryDetail
+        menu.addItem(library)
 
         let recent = prefs.menuRecents ? ClipStore.shared.recent(10) : []
         if !recent.isEmpty {
