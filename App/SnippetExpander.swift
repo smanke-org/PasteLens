@@ -3,6 +3,7 @@ import Carbon.HIToolbox
 import PasteLensKit
 import SwiftUI
 
+#if !APPSTORE
 /// Types a snippet's text when you type its abbreviation anywhere. Watches keystrokes through
 /// a listen-only event tap (needs Input Monitoring), erases the abbreviation with Delete
 /// presses, then pastes the expansion.
@@ -98,6 +99,7 @@ private func expanderCallback(_ proxy: CGEventTapProxy, _ type: CGEventType, _ e
     MainActor.assumeIsolated { SnippetExpander.shared.handle(type, event) }
     return Unmanaged.passUnretained(event)
 }
+#endif
 
 /// Expands and pastes snippets, asking for {input:…} fields first.
 @MainActor
@@ -166,7 +168,7 @@ struct FieldPromptView: View {
             HStack {
                 Spacer()
                 Button("Cancel") { done(nil) }.keyboardShortcut(.cancelAction)
-                Button("Paste") {
+                Button(edition("Paste", appStore: "Copy")) {
                     var all: [String: String] = [:]
                     for f in fields { all[f.name] = values[f.name] ?? f.defaultValue }
                     done(all)

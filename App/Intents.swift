@@ -117,6 +117,7 @@ struct CopyClippingIntent: AppIntent {
     }
 }
 
+#if !APPSTORE
 struct PasteClippingIntent: AppIntent {
     static let title: LocalizedStringResource = "Paste Clipping"
     static let description = IntentDescription("Pastes a clipping into the frontmost app. Needs Accessibility permission.")
@@ -128,6 +129,7 @@ struct PasteClippingIntent: AppIntent {
         return .result()
     }
 }
+#endif
 
 struct ApplyFilterIntent: AppIntent {
     static let title: LocalizedStringResource = "Apply Filter"

@@ -65,12 +65,12 @@ enum Help {
             .text("PasteLens keeps everything you copy, so you can find it again and paste it anywhere. It runs from the menu bar (the clipboard icon) and records every copy until you pause it."),
             .heading("The three ways in"),
             .keys([
-                ("{hotkey:quickPaste}", "Quick Paste: a small panel at the pointer. Type to search, press Return to paste."),
+                ("{hotkey:quickPaste}", edition("Quick Paste: a small panel at the pointer. Type to search, press Return to paste.", appStore: "Quick Paste: a small panel at the pointer. Type to search, press Return to copy, then ⌘V to paste.")),
                 ("{hotkey:mainWindow}", "The History window: browse, edit and organize everything."),
                 ("Menu bar icon", "Recent clippings, the Stack, filters, Pause and Settings."),
             ]),
-            .heading("Allow pasting"),
-            .text("To paste into other apps, PasteLens presses ⌘V for you, which needs Accessibility permission (macOS 27 calls it Device Control). Without it, PasteLens still records and copies; you press ⌘V yourself. If the menu bar menu shows \"Allow Pasting into Apps…\", choose it to open the right Settings pane."),
+            .heading(edition("Allow pasting", appStore: "Pasting")),
+            .text(edition("To paste into other apps, PasteLens presses ⌘V for you, which needs Accessibility permission (macOS 27 calls it Device Control). Without it, PasteLens still records and copies; you press ⌘V yourself. If the menu bar menu shows \"Allow Pasting into Apps…\", choose it to open the right Settings pane.", appStore: "PasteLens copies what you choose and returns you to your app; press ⌘V to paste it.")),
             .heading("What gets recorded"),
             .text("Text, links, colors, images and files you copy. Copies from your iPhone, iPad or other Macs arrive through Universal Clipboard and are recorded too, labeled \"Universal Clipboard\". Images, files and Universal Clipboard can each be switched off in Settings › History. Copies from password managers are ignored automatically, and anything that looks like a secret is hidden and deleted soon after. See Privacy and Secrets."),
             .tip("Every shortcut on these pages that shows your own keys can be changed in Settings › Shortcuts."),
@@ -80,18 +80,17 @@ enum Help {
 
         HelpTopic(id: "quick-paste", title: "Quick Paste", symbol: "magnifyingglass", blocks: [
             .text("Press {hotkey:quickPaste} anywhere. The panel opens at the pointer (or the center of the screen; see Settings › Quick Paste). Start typing to search. You see the clippings whose text, title or note contains every word you type, and how many there are. Only when nothing does, PasteLens shows close matches that allow for typos (so \"invoce\" still finds \"Invoice\") and says so. Text in images is searchable when text recognition is on."),
-            .heading("Choose and paste"),
+            .heading(edition("Choose and paste", appStore: "Choose and copy")),
             .keys([
                 ("↑ ↓", "Move through the list"),
                 ("Page Up / Page Down", "Jump 8 rows"),
                 ("{hotkey:quickPaste} again", "Move down the list, like ⌘⇥ between apps"),
-                ("Return", "Paste the selected clipping"),
-                ("⇧ Return", "Paste as plain text"),
-                ("⌥ Return", "Type it out, key by key, for fields that block pasting"),
-                ("⌘ Return", "Choose a filter to run on it before pasting"),
-                ("⌘1 – ⌘9", "Paste the 1st to 9th clipping in the list"),
-                ("⌘C", "Copy it without pasting"),
-                ("Double-click", "Paste the clicked clipping"),
+                ("Return", edition("Paste the selected clipping", appStore: "Copy the selected clipping, ready for ⌘V")),
+                ("⇧ Return", edition("Paste as plain text", appStore: "Copy as plain text"))] + typeOutKey + [
+                ("⌘ Return", edition("Choose a filter to run on it before pasting", appStore: "Choose a filter to run on it before copying")),
+                ("⌘1 – ⌘9", edition("Paste the 1st to 9th clipping in the list", appStore: "Copy the 1st to 9th clipping in the list")),
+                ("⌘C", edition("Copy it without pasting", appStore: "Copy it")),
+                ("Double-click", edition("Paste the clicked clipping", appStore: "Copy the clicked clipping")),
             ]),
             .heading("Move around"),
             .keys([
@@ -111,7 +110,7 @@ enum Help {
                 ("Delete or ⌘⌫", "Delete it"),
                 ("Right-click", "Every action for that clipping"),
             ]),
-            .tip("Turn on \"Release to paste\" in Settings › Quick Paste: hold the shortcut's modifier keys, tap its letter to move down, and let go to paste."),
+            .tip(edition("Turn on \"Release to paste\" in Settings › Quick Paste: hold the shortcut's modifier keys, tap its letter to move down, and let go to paste.", appStore: "Turn on \"Release to copy\" in Settings › Quick Paste: hold the shortcut's modifier keys, tap its letter to move down, and let go to copy.")),
             .tip("The gear at the right of the search field opens Settings."),
         ]),
 
@@ -123,14 +122,14 @@ enum Help {
                 ("⇧↑ ⇧↓", "Extend the selection"),
                 ("← →", "Step through the sidebar (when the search is empty)"),
                 ("Tab / ⇧Tab", "Next or previous sidebar section"),
-                ("Return", "Paste the selection into the app you were using"),
+                ("Return", edition("Paste the selection into the app you were using", appStore: "Copy the selection and return to the app you were using")),
                 ("⌃1 – ⌃9", "Move the selected clippings to pastebin 1 to 9"),
                 ("Drag", "Drag the selected clippings onto a pastebin in the sidebar to move them there"),
                 ("⌘S", "Save while editing a clipping"),
                 ("Esc", "Close the window"),
             ]),
             .heading("Keeping history"),
-            .text("Settings › History sets how many clippings to keep and for how many days, or Unlimited. Pinned clippings and clippings saved in a pastebin are never removed. \"Move pasted clippings to the top of History\" (Settings › Quick Paste) keeps what you use most within reach."),
+            .text(edition("Settings › History sets how many clippings to keep and for how many days, or Unlimited. Pinned clippings and clippings saved in a pastebin are never removed. \"Move pasted clippings to the top of History\" (Settings › Quick Paste) keeps what you use most within reach.", appStore: "Settings › History sets how many clippings to keep and for how many days, or Unlimited. Pinned clippings and clippings saved in a pastebin are never removed. \"Move copied clippings to the top of History\" (Settings › Quick Paste) keeps what you use most within reach.")),
         ]),
 
         HelpTopic(id: "pastebins", title: "Pastebins", symbol: "tray.full", blocks: [
@@ -147,7 +146,7 @@ enum Help {
         ]),
 
         HelpTopic(id: "filters", title: "Filters", symbol: "camera.filters", blocks: [
-            .text("A filter changes text before it's pasted: one or more steps run in order. In Quick Paste, select a clipping and press ⌘ Return, then pick a filter. Filters can also have their own shortcut (filter the clipboard and paste) and can be listed in the menu bar menu's Filters submenu."),
+            .text(edition("A filter changes text before it's pasted: one or more steps run in order. In Quick Paste, select a clipping and press ⌘ Return, then pick a filter. Filters can also have their own shortcut (filter the clipboard and paste) and can be listed in the menu bar menu's Filters submenu.", appStore: "A filter changes text before you paste it: one or more steps run in order. In Quick Paste, select a clipping and press ⌘ Return, then pick a filter. Filters can also have their own shortcut (filter what's on the clipboard) and can be listed in the menu bar menu's Filters submenu.")),
             .heading("Steps you can combine"),
             .keys([
                 ("Change Case", "UPPER, lower, Title, Sentence, camelCase, snake_case and more"),
@@ -167,9 +166,8 @@ enum Help {
         ]),
 
         HelpTopic(id: "snippets", title: "Snippets", symbol: "text.badge.plus", blocks: [
-            .text("Snippets are reusable text, such as a signature, an address or a reply. Paste one from Quick Paste (press {hotkey:snippets}, or ⌥Tab along the top row to Snippets), or type its abbreviation in any app."),
-            .heading("Abbreviations"),
-            .text("Turn on \"Expand abbreviations as you type\" in Settings › Snippets, then type an abbreviation such as ;sig anywhere. It needs Input Monitoring permission. Keystrokes are only compared with your abbreviations; nothing is recorded."),
+            .text(edition("Snippets are reusable text, such as a signature, an address or a reply. Paste one from Quick Paste (press {hotkey:snippets}, or ⌥Tab along the top row to Snippets), or type its abbreviation in any app.", appStore: "Snippets are reusable text, such as a signature, an address or a reply. Copy one from Quick Paste (press {hotkey:snippets}, or ⌥Tab along the top row to Snippets), then press ⌘V. An abbreviation such as ;sig finds a snippet quickly when you search.")),
+        ] + abbreviationBlocks + [
             .heading("Placeholders"),
             .keys([
                 ("{clipboard}", "What's on the clipboard now"),
@@ -177,22 +175,21 @@ enum Help {
                 ("{date:yyyy-MM-dd}", "Any date format"),
                 ("{date+3} {date-1}", "Days from today"),
                 ("{weekday} {uuid}", "The day's name, or a new unique ID"),
-                ("{input:Name}", "Ask for a value before pasting; {input:Name=default} pre-fills it"),
-                ("{cursor}", "Where the insertion point ends up"),
+                ("{input:Name}", edition("Ask for a value before pasting; {input:Name=default} pre-fills it", appStore: "Ask for a value before copying; {input:Name=default} pre-fills it")),
+                ("{cursor}", edition("Where the insertion point ends up", appStore: "Used by the version from GitHub; left out here")),
                 ("{{ }}", "Literal braces"),
             ]),
-            .tip("ExpansionLens users: keep each abbreviation in one app only, so it isn't expanded twice."),
         ]),
 
         HelpTopic(id: "stack", title: "Stack", symbol: "square.stack.3d.up", blocks: [
-            .text("The Stack is a queue for pasting several things in order, such as filling a form from a list. Add clippings, then paste them one after another."),
+            .text(edition("The Stack is a queue for pasting several things in order, such as filling a form from a list. Add clippings, then paste them one after another.", appStore: "The Stack is a queue for pasting several things in order, such as filling a form from a list. Add clippings, then copy the next one and press ⌘V, one after another.")),
             .keys([
-                ("{hotkey:addToStack}", "Copy the selection in any app and add it to the Stack"),
-                ("{hotkey:pasteFromStack}", "Paste the next item and take it off the Stack"),
+                ("{hotkey:addToStack}", edition("Copy the selection in any app and add it to the Stack", appStore: "Add what you copied last to the Stack")),
+                ("{hotkey:pasteFromStack}", edition("Paste the next item and take it off the Stack", appStore: "Copy the next item and take it off the Stack")),
                 ("{hotkey:showStack}", "Show or hide the Stack window"),
                 ("⌘S in Quick Paste", "Add the selected or picked clippings"),
             ]),
-            .text("In the Stack window you can choose whether every new copy joins the Stack while it's collecting, and whether to paste from the top (first in, first out) or the bottom."),
+            .text(edition("In the Stack window you can choose whether every new copy joins the Stack while it's collecting, and whether to paste from the top (first in, first out) or the bottom.", appStore: "In the Stack window you can choose whether every new copy joins the Stack while it's collecting, and whether to take items from the top (first in, first out) or the bottom.")),
         ]),
 
         HelpTopic(id: "shortcuts", title: "Keyboard Shortcuts", symbol: "keyboard", blocks: [
@@ -207,8 +204,8 @@ enum Help {
             ]),
             .heading("Quick Paste"),
             .keys([
-                ("Return / ⇧ / ⌥ / ⌘", "Paste / as plain text / type out / choose a filter"),
-                ("⌘1 – ⌘9", "Paste clipping 1 to 9"),
+                (edition("Return / ⇧ / ⌥ / ⌘", appStore: "Return / ⇧ / ⌘"), edition("Paste / as plain text / type out / choose a filter", appStore: "Copy / as plain text / choose a filter")),
+                ("⌘1 – ⌘9", edition("Paste clipping 1 to 9", appStore: "Copy clipping 1 to 9")),
                 ("Tab, ⌥Tab", "Left column, top row (add ⇧ to go back)"),
                 ("⌃1 – ⌃9", "Move to pastebin 1 to 9"),
                 ("⌘C ⌘P ⌘S ⌘O", "Copy, pin, add to Stack, show in History window"),
@@ -220,7 +217,7 @@ enum Help {
             .keys([
                 ("↑ ↓ ← →", "List and sidebar, even from the search field"),
                 ("Tab / ⇧Tab", "Sidebar sections"),
-                ("Return", "Paste the selection"),
+                ("Return", edition("Paste the selection", appStore: "Copy the selection")),
                 ("⌃1 – ⌃9", "Move to pastebin 1 to 9"),
                 ("Esc", "Close"),
             ]),
@@ -248,19 +245,19 @@ enum Help {
         ]),
 
         HelpTopic(id: "activity", title: "Activity", symbol: "chart.bar.xaxis", blocks: [
-            .text("Activity counts your copies and pastes per day. Settings › Activity shows this Mac or all your Macs; the History window's Activity section shows the same graphs by Mac. Only pastes made by PasteLens are counted."),
+            .text(edition("Activity counts your copies and pastes per day. Settings › Activity shows this Mac or all your Macs; the History window's Activity section shows the same graphs by Mac. Only pastes made by PasteLens are counted.", appStore: "Activity counts your copies and pastes per day. Settings › Activity shows this Mac or all your Macs; the History window's Activity section shows the same graphs by Mac. Each clipping you choose in PasteLens counts as a paste.")),
             .text("Below the graphs in Settings, Day by Day shows a square for every day, darker on busier days, with your best day, copies and pastes per active day, longest streak and active days. Copies and Pastes Add Up draws the running total, and Your Weekly Rhythm shows the average for each weekday, quiet days included. Hover over any of them for the numbers."),
         ]),
 
         HelpTopic(id: "automation", title: "Automation", symbol: "gearshape.2", blocks: [
             .heading("Shortcuts app"),
-            .text("Find PasteLens's actions in the Shortcuts app: Get Clippings, Get Clipping by Position, Copy Clipping, Paste Clipping and Apply Filter."),
+            .text(edition("Find PasteLens's actions in the Shortcuts app: Get Clippings, Get Clipping by Position, Copy Clipping, Paste Clipping and Apply Filter.", appStore: "Find PasteLens's actions in the Shortcuts app: Get Clippings, Get Clipping by Position, Copy Clipping and Apply Filter.")),
             .heading("Links"),
             .keys([
                 ("pastelens://quickpaste", "Open Quick Paste"),
                 ("pastelens://open", "Open the History window"),
                 ("pastelens://stack", "Show the Stack"),
-                ("pastelens://paste?text=…", "Paste the given text"),
+                ("pastelens://paste?text=…", edition("Paste the given text", appStore: "Copy the given text")),
             ]),
             .text("ToolHUD's PasteLens buttons use these links."),
             .heading("Command line and AI agents"),
@@ -274,13 +271,9 @@ enum Help {
             .text("To type pastelens in Terminal, link it once: ln -s /Applications/PasteLens.app/Contents/MacOS/PasteLens ~/.local/bin/pastelens (with ~/.local/bin on your PATH). MCP apps take the full path to that program, followed by mcp. The older commands, such as pastelens get-clippings --query invoice, still work, and Settings › Advanced still installs that tool and gives its MCP configuration."),
         ]),
 
-        HelpTopic(id: "troubleshooting", title: "Troubleshooting", symbol: "wrench.and.screwdriver", blocks: [
-            .heading("Pressing Return copies but doesn't paste"),
-            .text("PasteLens needs Accessibility (Device Control) permission. Choose \"Allow Pasting into Apps…\" in the menu bar menu, or switch PasteLens on in System Settings › Privacy & Security. Remove and re-add it if it's on but still not working."),
+        HelpTopic(id: "troubleshooting", title: "Troubleshooting", symbol: "wrench.and.screwdriver", blocks: pasteTrouble + [
             .heading("A shortcut does nothing"),
             .text("Another app may use the same keys. Pick a different one in Settings › Shortcuts. Some combinations are reserved by macOS."),
-            .heading("Abbreviations don't expand"),
-            .text("Check Input Monitoring permission for PasteLens in System Settings › Privacy & Security, and that \"Expand abbreviations as you type\" is on."),
             .heading("\"Skipped a large clipping\" in the menu"),
             .text("Copies larger than the limit in Settings › History (\"Ignore clippings larger than\") aren't recorded, to keep PasteLens fast. Raise the limit, or copy a smaller part."),
             .heading("Something copied isn't in History"),
@@ -288,13 +281,29 @@ enum Help {
         ]),
     ] + updateTopics }
 
-    /// The App Store version can't join ToolHUD's menu or run inline shell scripts.
+    /// The App Store version can't join ToolHUD's menu or run inline shell scripts, and copies
+    /// without pressing keys in other apps.
     #if APPSTORE
+    private static let typeOutKey: [(String, String)] = []
+    private static let abbreviationBlocks: [HelpBlock] = []
+    private static let pasteTrouble: [HelpBlock] = []
     private static let menuTip = "Hide the menu bar icon or the Dock icon in Settings › General."
     private static let scriptSteps = "JavaScript"
     #else
     private static let menuTip = "While ToolHUD is running, PasteLens's menu moves into ToolHUD's menu bar menu as a submenu, and the icon here steps aside until ToolHUD quits. To keep the icon, turn off \"Put in ToolHUD's menu while ToolHUD is running\" in Settings."
     private static let scriptSteps = "JavaScript / Shell"
+    private static let typeOutKey = [("⌥ Return", "Type it out, key by key, for fields that block pasting")]
+    private static let abbreviationBlocks: [HelpBlock] = [
+            .heading("Abbreviations"),
+            .text("Turn on \"Expand abbreviations as you type\" in Settings › Snippets, then type an abbreviation such as ;sig anywhere. It needs Input Monitoring permission. Keystrokes are only compared with your abbreviations; nothing is recorded."),
+            .tip("ExpansionLens users: keep each abbreviation in one app only, so it isn't expanded twice."),
+    ]
+    private static let pasteTrouble: [HelpBlock] = [
+            .heading("Pressing Return copies but doesn't paste"),
+            .text("PasteLens needs Accessibility (Device Control) permission. Choose \"Allow Pasting into Apps…\" in the menu bar menu, or switch PasteLens on in System Settings › Privacy & Security. Remove and re-add it if it's on but still not working."),
+            .heading("Abbreviations don't expand"),
+            .text("Check Input Monitoring permission for PasteLens in System Settings › Privacy & Security, and that \"Expand abbreviations as you type\" is on."),
+    ]
     #endif
 
     /// The App Store updates its own copy, so its build has no Updates page.

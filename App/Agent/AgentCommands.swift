@@ -10,6 +10,15 @@ import PasteLensSync
 /// Privacy: clippings that look like secrets (`sensitive`) are listed by title only; their
 /// text is never returned. Copies an app marks as concealed are never recorded at all.
 enum AgentCommands {
+    /// Whether PasteLens can press ⌘V in other apps; the App Store version never does.
+    @MainActor private static var pasteAllowed: Bool {
+        #if APPSTORE
+        false
+        #else
+        Paster.trusted
+        #endif
+    }
+
     static let all: [AgentCommand] = [
         AgentCommand(name: "status", summary: "Show the version, whether recording is paused, how many clippings History, Pinned and the library hold, the stack's size, sync status, and whether pasting into apps is allowed.",
                      example: "pastelens status --json", readOnly: true) { _ in
@@ -22,7 +31,7 @@ enum AgentCommands {
                     "filters": store.library.filters.count, "snippets": store.library.snippets.count,
                     "stack": StackController.shared.items.count,
                     "sync": sync.enabled ? sync.status.summary : "Off",
-                    "pasteAllowed": Paster.trusted,
+                    "pasteAllowed": pasteAllowed,
                     "historyWindowOpen": NSApp.windows.contains { $0.isVisible && $0.title == "PasteLens" && !($0 is NSPanel) }]
         },
 

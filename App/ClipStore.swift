@@ -584,7 +584,9 @@ final class ClipStore {
         if let i = library.snippets.firstIndex(where: { $0.id == snippet.id }) { library.snippets[i] = snippet } else { library.snippets.append(snippet) }
         metaChanged()
         SyncEngine.shared.mark(.snippet, snippet.id.uuidString)
+        #if !APPSTORE
         SnippetExpander.shared.refresh()
+        #endif
     }
 
     func deleteSnippet(_ id: UUID) {
@@ -592,7 +594,9 @@ final class ClipStore {
         try? db.setTombstone("snippet:\(id.uuidString)", at: Date())
         metaChanged()
         SyncEngine.shared.mark(.snippet, id.uuidString)
+        #if !APPSTORE
         SnippetExpander.shared.refresh()
+        #endif
     }
 
     func filter(named nameOrID: String) -> Filter? {
@@ -713,7 +717,9 @@ final class ClipStore {
     /// After a batch of remote changes: shortcuts and abbreviations may have changed.
     func remoteBatchApplied() {
         HotKeyCenter.shared.apply()
+        #if !APPSTORE
         SnippetExpander.shared.refresh()
+        #endif
         StackController.shared.libraryChanged()
     }
 }

@@ -381,12 +381,16 @@ enum BridgeHandler {
         #endif
 
         case "paste-clipboard":
+            #if APPSTORE
+            throw Bridge.Failure("The App Store version of PasteLens copies but doesn't paste. Press ⌘V to paste.")
+            #else
             guard Paster.trusted else {
                 Paster.requestAccess()
                 throw Bridge.Failure("PasteLens needs Accessibility permission to paste. Allow it in System Settings › Privacy & Security › Accessibility.")
             }
             Paster.pasteClipboard(after: 0.02)
             return ["ok": true]
+            #endif
 
         case "add-to-stack":
             let ids = (args["ids"] ?? "").split(separator: ",").compactMap { UUID(uuidString: $0.trimmingCharacters(in: .whitespaces)) }

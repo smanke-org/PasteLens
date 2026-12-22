@@ -253,7 +253,7 @@ struct ActivityGraph: View {
     static let hoverOff = false
     #endif
 
-    static let explanation = "The graphs widen as you use PasteLens: 7 days at first, then 30, 90 and 180 days, then a year. Pastes are the ones PasteLens makes, from Quick Paste, History, the menu, Stack, snippets, Shortcuts and the command line. Only the numbers are kept, never what you copied, and clearing History doesn't reset them."
+    static let explanation = edition("The graphs widen as you use PasteLens: 7 days at first, then 30, 90 and 180 days, then a year. Pastes are the ones PasteLens makes, from Quick Paste, History, the menu, Stack, snippets, Shortcuts and the command line. Only the numbers are kept, never what you copied, and clearing History doesn't reset them.", appStore: "The graphs widen as you use PasteLens: 7 days at first, then 30, 90 and 180 days, then a year. Pastes are the clippings you choose in Quick Paste, History, the menu, Stack, snippets, Shortcuts and the command line. Only the numbers are kept, never what you copied, and clearing History doesn't reset them.")
 
     var body: some View {
         let now = Date()
@@ -341,7 +341,7 @@ struct ActivityGraph: View {
         }
         .overlay {
             if peak == 0 {
-                Text(kind == .copy ? "Nothing copied yet." : "Nothing pasted yet. Press \(Preferences.shared.hotKey(.quickPaste)?.display ?? "the Quick Paste shortcut") to paste from History.")
+                Text(kind == .copy ? "Nothing copied yet." : "Nothing pasted yet. Press \(Preferences.shared.hotKey(.quickPaste)?.display ?? "the Quick Paste shortcut") \(edition("to paste from History", appStore: "to choose from History")).")
                     .font(.callout).foregroundStyle(.secondary)
                     .padding(8)
                     .background(.background, in: RoundedRectangle(cornerRadius: 6))

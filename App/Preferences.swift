@@ -224,7 +224,9 @@ final class Preferences {
         if confirmQuit != fresh.confirmQuit { confirmQuit = fresh.confirmQuit }
         loadHotKeys()
         HotKeyCenter.shared.apply()
+        #if !APPSTORE
         SnippetExpander.shared.refresh()
+        #endif
     }
 
     private struct Snapshot {
@@ -301,10 +303,10 @@ enum HotKeyAction: String, CaseIterable, Identifiable {
         switch self {
         case .quickPaste: "Quick Paste"
         case .mainWindow: "Open PasteLens"
-        case .pastePlain: "Paste as Plain Text"
-        case .pasteFromStack: "Paste Next from Stack"
+        case .pastePlain: edition("Paste as Plain Text", appStore: "Make Clipboard Plain Text")
+        case .pasteFromStack: edition("Paste Next from Stack", appStore: "Copy Next from Stack")
         case .showStack: "Show Stack"
-        case .addToStack: "Copy to Stack"
+        case .addToStack: edition("Copy to Stack", appStore: "Add Latest Copy to Stack")
         case .togglePause: "Pause or Resume Recording"
         case .snippets: "Snippets"
         }
@@ -312,12 +314,12 @@ enum HotKeyAction: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .quickPaste: "Search and paste anything you've copied."
+        case .quickPaste: edition("Search and paste anything you've copied.", appStore: "Find anything you've copied and copy it again.")
         case .mainWindow: "Browse and organize your clippings."
-        case .pastePlain: "Paste the clipboard without formatting."
-        case .pasteFromStack: "Paste the next stack item, then move on."
+        case .pastePlain: edition("Paste the clipboard without formatting.", appStore: "Remove the formatting from what's on the clipboard.")
+        case .pasteFromStack: edition("Paste the next stack item, then move on.", appStore: "Copy the next stack item, ready for ⌘V.")
         case .showStack: "Show or hide the stack window."
-        case .addToStack: "Copy the selection and add it to the stack."
+        case .addToStack: edition("Copy the selection and add it to the stack.", appStore: "Add what you copied last to the stack.")
         case .togglePause: "Stop or start recording what you copy."
         case .snippets: "Quick Paste, opened on your snippets."
         }

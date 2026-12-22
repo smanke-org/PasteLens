@@ -315,7 +315,11 @@ final class MainWindow: NSObject, NSWindowDelegate {
         } else {
             NSApp.hide(nil)
         }
+        #if APPSTORE
+        Paster.picked()
+        #else
         Paster.pasteClipboard(after: 0.25)
+        #endif
     }
 }
 
@@ -681,11 +685,13 @@ struct ClipMenu: View {
 
     var body: some View {
         if ids.count == 1, let clip = clips.first {
+            #if !APPSTORE
             if Preferences.shared.windowPaste.inMenu {
                 Button("Paste") { MainWindow.shared.paste(clip) }
                 Button("Paste as Plain Text") { MainWindow.shared.paste(clip, plain: true) }
                 Divider()
             }
+            #endif
             Button("Copy") { _ = Paster.copy(clip) }
             Button("Copy as Plain Text") { _ = Paster.copy(clip, plain: true) }
             if let ocr = clip.ocrText, !ocr.isEmpty { Button("Copy Text in Image") { Paster.write(text: ocr) } }
@@ -781,7 +787,7 @@ struct ClipShortcutSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Shortcut for “\(clip.displayTitle.prefix(40))”").font(.headline)
-            Text("Pressing it anywhere pastes this clipping.").foregroundStyle(.secondary)
+            Text(edition("Pressing it anywhere pastes this clipping.", appStore: "Pressing it anywhere copies this clipping.")).foregroundStyle(.secondary)
             ShortcutRecorder(hotKey: $key, target: .clipping(clip.id), movesNow: false)
             HStack {
                 Spacer()

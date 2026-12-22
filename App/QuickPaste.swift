@@ -147,7 +147,12 @@ final class QuickPasteModel {
         }
     }
 
-    enum Action { case paste, pastePlain, typeOut, copy }
+    enum Action {
+        case paste, pastePlain, copy
+        #if !APPSTORE
+        case typeOut
+        #endif
+    }
 
     var query = "" { didSet { selection = 0; marked = []; refreshPreview() } }
     var source: Source = .history { didSet { selection = 0; marked = [] } }
@@ -361,7 +366,9 @@ final class QuickPasteModel {
                 if filterMode == nil, let clip = selectedClip { filterMode = clip } // ⌘↩ opens filters
                 return true
             }
+            #if !APPSTORE
             if flags.contains(.option) { activate(.typeOut); return true }
+            #endif
             activate(flags.contains(.shift) ? .pastePlain : .paste)
             return true
         default: break
@@ -409,7 +416,10 @@ final class QuickPasteModel {
                 do {
                     let text = try await FilterApplier.run(filter, on: clip)
                     QuickPastePanel.shared.close()
-                    action == .copy ? Paster.write(text: text) : action == .typeOut ? Paster.typeOut(text) : Paster.paste(text: text)
+                    #if !APPSTORE
+                    if action == .typeOut { Paster.typeOut(text); return }
+                    #endif
+                    action == .copy ? Paster.write(text: text) : Paster.paste(text: text)
                 } catch {
                     filterError = error.localizedDescription
                     SoundPlayer.play(.error)
@@ -428,8 +438,10 @@ final class QuickPasteModel {
         case .paste: Paster.paste(clip)
         case .pastePlain: Paster.paste(clip, plain: true)
         case .copy: _ = Paster.copy(clip)
+        #if !APPSTORE
         case .typeOut:
             if let text = FilterApplier.sourceText(for: clip) { Paster.typeOut(text) }
+        #endif
         }
     }
 }
@@ -466,7 +478,7 @@ struct QuickPasteView: View {
                 TextField(model.filterMode == nil ? "Search \(currentSourceName)" : "Choose a filter", text: $model.query)
                     .textFieldStyle(.plain).font(.title3).focused($searchFocused)
                 if model.releaseToPaste {
-                    Text("Release to paste").font(.caption).padding(.horizontal, 6).padding(.vertical, 2)
+                    Text(edition("Release to paste", appStore: "Release to copy")).font(.caption).padding(.horizontal, 6).padding(.vertical, 2)
                         .background(.tint.opacity(0.2), in: .capsule)
                 }
                 Button {
@@ -623,8 +635,8 @@ struct QuickPasteView: View {
             let clip = clips[index]
             let ids = model.marked.contains(clip.id) ? model.targets : [clip.id]
             if ids.count == 1 {
-                Button("Paste") { model.selection = index; model.marked = []; model.activate(.paste) }
-                Button("Paste as Plain Text") { model.selection = index; model.marked = []; model.activate(.pastePlain) }
+                Button(edition("Paste", appStore: "Copy")) { model.selection = index; model.marked = []; model.activate(.paste) }
+                Button(edition("Paste as Plain Text", appStore: "Copy as Plain Text")) { model.selection = index; model.marked = []; model.activate(.pastePlain) }
                 Divider()
             }
             Menu(ids.count == 1 ? "Move to Pastebin" : "Move \(ids.count) to Pastebin") {
@@ -651,7 +663,7 @@ struct QuickPasteView: View {
                     Group {
                         if let error = model.filterError { Text(error).foregroundStyle(.red) }
                         else if model.filterMode?.sensitive == true {
-                            Label("Hidden, because the clipping looks like a secret. Press Return to paste the result.", systemImage: "lock.fill")
+                            Label(edition("Hidden, because the clipping looks like a secret. Press Return to paste the result.", appStore: "Hidden, because the clipping looks like a secret. Press Return to copy the result."), systemImage: "lock.fill")
                                 .foregroundStyle(.secondary)
                         }
                         else if let out = model.filterPreview { Text(out).font(.body.monospaced()).textSelection(.enabled) }
@@ -685,7 +697,10 @@ struct QuickPasteView: View {
                 Text("\(model.marked.count) picked").fontWeight(.semibold)
                 hint("⌃1–9", "Move to pastebin"); hint("⌘S", "Stack"); hint("⎋", "Clear")
             } else {
-                hint("↩", "Paste"); hint("⇧↩", "Plain"); hint("⌘↩", "Filter"); hint("⌥↩", "Type")
+                hint("↩", edition("Paste", appStore: "Copy")); hint("⇧↩", "Plain"); hint("⌘↩", "Filter")
+                #if !APPSTORE
+                hint("⌥↩", "Type")
+                #endif
                 hint("⇥", "Pastebin"); hint("⌥⇥", "View"); hint("⌘-click", "Pick several"); hint("⌃1–9", "Move")
             }
             Spacer(minLength: 8)

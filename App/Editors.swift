@@ -139,7 +139,7 @@ struct FilterEditor: View {
                     TextField("Description", text: $filter.details, axis: .vertical).lineLimit(1...3)
                     Toggle("Show in Quick Paste", isOn: $filter.showInQuickPaste)
                     Toggle("Show in Menu Bar Menu", isOn: $filter.showInMenu)
-                        .help("List this filter under Filters in PasteLens's menu bar menu. Choosing it there filters the clipboard and pastes the result.")
+                        .help(edition("List this filter under Filters in PasteLens's menu bar menu. Choosing it there filters the clipboard and pastes the result.", appStore: "List this filter under Filters in PasteLens's menu bar menu. Choosing it there filters what's on the clipboard."))
                     // Bound to the store, since the list's Pin to Top changes it while this editor is open.
                     Toggle("Pinned", isOn: Binding(get: { store.library.filters.first { $0.id == filter.id }?.isPinned ?? false },
                                                    set: { store.setFilterPinned(filter.id, $0) }))
@@ -451,9 +451,11 @@ struct SnippetEditor: View {
                 TextField("Name", text: $snippet.name)
                 TextField("Group", text: $snippet.group, prompt: Text("Snippets"))
                 TextField("Abbreviation", text: $snippet.abbreviation, prompt: Text(";sig"))
+                #if !APPSTORE
                 if !snippet.abbreviation.isEmpty && !prefs.expansion {
                     Text("Typing abbreviations is off. Turn it on in Settings › Snippets.").font(.caption).foregroundStyle(.secondary)
                 }
+                #endif
             }
             Section("Text") {
                 CodeField(text: $snippet.template, placeholder: "Hi {input:Name},\n\n{cursor}\n\nSent {date:EEEE}")
@@ -466,7 +468,11 @@ struct SnippetEditor: View {
                     .font(.caption)
             }
             Section {
+                #if APPSTORE
+                Button("Copy") { SnippetPaster.paste(snippet) }
+                #else
                 Button("Paste into Front App") { SnippetPaster.paste(snippet, delay: 0.3); NSApp.hide(nil) }
+                #endif
             }
         }
         .formStyle(.grouped)

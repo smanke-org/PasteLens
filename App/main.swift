@@ -104,13 +104,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DebugUpdateNotes.run(folder: folder)
             return
         }
-        #endif
         // The narrated demo video (DemoStage.swift): its own clippings and settings, clipboard
         // watching on, and nothing else (no shortcuts, sync, bridges or menu bar item).
         if let trace = ProcessInfo.processInfo.environment["PASTELENS_DEBUG_DEMO"] {
             DemoStage.run(trace: trace)
             return
         }
+        #endif
         // The shortcut editor's self-test; starts nothing else either.
         if let folder = ProcessInfo.processInfo.environment["PASTELENS_DEBUG_SHORTCUT_EDITOR"] {
             DebugShortcutEditor.run(folder: folder)
@@ -132,7 +132,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             HotKeyCenter.shared.change(id: id, keyCode: keyCode, carbonModifiers: modifiers)
         })
         #endif
+        #if !APPSTORE
         SnippetExpander.shared.refresh()
+        #endif
         SyncEngine.shared.start()
         step("sync")
         BridgeHandler.start()
@@ -267,10 +269,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .quickPaste: QuickPastePanel.shared.toggle(viaHotKey: true)
             case .mainWindow: MainWindow.shared.show(focusingSearch: true)
             case .pastePlain:
-                if let text = NSPasteboard.general.string(forType: .string) { Paster.write(text: text); Paster.pasteClipboard(after: 0.05) }
+                if let text = NSPasteboard.general.string(forType: .string) {
+                    Paster.write(text: text)
+                    #if APPSTORE
+                    Paster.picked()
+                    #else
+                    Paster.pasteClipboard(after: 0.05)
+                    #endif
+                }
             case .pasteFromStack: StackController.shared.pasteNext()
             case .showStack: StackWindow.shared.toggle()
-            case .addToStack: StackController.shared.copySelectionToStack()
+            case .addToStack:
+                #if APPSTORE
+                StackController.shared.addLatestCopy()
+                #else
+                StackController.shared.copySelectionToStack()
+                #endif
             case .togglePause: Preferences.shared.paused.toggle()
             case .snippets: QuickPastePanel.shared.toggle(source: .snippets, viaHotKey: true)
             }
@@ -354,11 +368,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(note)
             menu.addItem(.separator())
         }
+        #if !APPSTORE
         if !Paster.trusted {
             let warn = item("Allow Pasting into Apps…", #selector(allowAccessibility))
             menu.addItem(warn.showIcon("exclamationmark.triangle"))
             menu.addItem(.separator())
         }
+        #endif
 
         menu.addItem(item("Quick Paste", #selector(quickPaste), hotKey: prefs.hotKey(.quickPaste)).showIcon("magnifyingglass"))
         menu.addItem(item("Open PasteLens", #selector(showMain), hotKey: prefs.hotKey(.mainWindow)).showIcon("macwindow"))
@@ -471,9 +487,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         MainWindow.shared.state.section = .filters
         MainWindow.shared.show()
     }
+    #if !APPSTORE
     @objc func allowAccessibility() {
         if !Paster.requestAccess() { Paster.openAccessibilitySettings() }
     }
+    #endif
     @objc func showSettings() { SettingsWindow.shared.show() }
     @objc func showSyncSettings() { SettingsWindow.shared.show(tab: "Sync") }
     #if !APPSTORE

@@ -6,6 +6,7 @@ import PasteLensKit
 /// Puts clippings on the clipboard and pastes them into the frontmost app.
 @MainActor
 enum Paster {
+    #if !APPSTORE
     // MARK: Accessibility
 
     static var trusted: Bool { AXIsProcessTrusted() }
@@ -22,6 +23,7 @@ enum Paster {
             NSWorkspace.shared.open(url)
         }
     }
+    #endif
 
     // MARK: Writing
 
@@ -66,6 +68,28 @@ enum Paster {
         return true
     }
 
+    #if APPSTORE
+    // MARK: Picking
+
+    // The App Store version never presses keys in other apps, so it needs no Accessibility
+    // permission: "pasting" copies, and the person presses ⌘V.
+
+    static func paste(_ clip: Clipping, text: String? = nil, plain: Bool = false) {
+        guard copy(clip, text: text, plain: plain) else { return }
+        picked()
+    }
+
+    static func paste(text: String, cursorFromEnd: Int? = nil) {
+        write(text: text)
+        picked()
+    }
+
+    /// Counts as a paste in Activity, since the paste itself can't be seen.
+    static func picked() {
+        SoundPlayer.play(.paste)
+        ActivityStore.shared.record(.paste)
+    }
+    #else
     // MARK: Pasting
 
     /// Sends ⌘V to the frontmost app, after giving it a moment to regain focus.
@@ -162,10 +186,22 @@ enum Paster {
             return nil
         }
     }
+    #endif
 }
 
+/// Wording that differs because the App Store version copies what you pick instead of pasting it.
+func edition(_ text: String, appStore: String) -> String {
+    #if APPSTORE
+    appStore
+    #else
+    text
+    #endif
+}
+
+#if !APPSTORE
 extension Array {
     func chunked(_ size: Int) -> [[Element]] {
         stride(from: 0, to: count, by: size).map { Array(self[$0..<Swift.min($0 + size, count)]) }
     }
 }
+#endif

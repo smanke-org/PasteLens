@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG && !APPSTORE
 import AppKit
 import Carbon.HIToolbox
 import PasteLensKit

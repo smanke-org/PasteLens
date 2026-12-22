@@ -35,6 +35,16 @@ final class StackController {
         if collecting, !items.contains(clip.id) { add([clip.id]) }
     }
 
+    #if APPSTORE
+    /// Adds the newest copy; the App Store version can't press ⌘C in another app.
+    func addLatestCopy() {
+        guard let clip = ClipboardMonitor.shared.captureNow() ?? ClipStore.shared.recent(1).first else {
+            SoundPlayer.play(.error)
+            return
+        }
+        add([clip.id])
+    }
+    #else
     /// Copies the selection in the front app (⌘C) and adds what arrives to the stack.
     func copySelectionToStack() {
         Paster.copySelection()
@@ -49,6 +59,7 @@ final class StackController {
             }
         }
     }
+    #endif
 
     /// Pastes the next item and takes it off the stack.
     func pasteNext() {
@@ -141,7 +152,7 @@ struct StackView: View {
             }
             .padding(8)
             if let key = Preferences.shared.hotKey(.pasteFromStack) {
-                Text("Press \(key.display) to paste the next item").font(.caption).foregroundStyle(.secondary).padding(.bottom, 8)
+                Text(edition("Press \(key.display) to paste the next item", appStore: "Press \(key.display) to copy the next item, then ⌘V to paste it")).font(.caption).foregroundStyle(.secondary).padding(.bottom, 8)
             }
         }
         .frame(minWidth: 260, minHeight: 200)

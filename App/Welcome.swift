@@ -27,8 +27,10 @@ final class WelcomeWindow {
 struct WelcomeView: View {
     let done: () -> Void
     @State private var page = 0
+    #if !APPSTORE
     @State private var trusted = Paster.trusted
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    #endif
 
     var body: some View {
         VStack(spacing: 18) {
@@ -51,23 +53,29 @@ struct WelcomeView: View {
         }
         .padding(28)
         .frame(width: 560, height: 460)
+        #if !APPSTORE
         .onReceive(timer) { _ in trusted = Paster.trusted }
+        #endif
     }
 
     var intro: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Everything you copy, one keystroke away").font(.title2.bold())
             feature("clock.arrow.circlepath", "History", "PasteLens keeps what you copy. Save keepers into pastebins; smart pastebins sort the rest.")
-            feature("magnifyingglass", "Quick Paste — ⌃`", "Search and paste from any app. Tab switches pastebins.")
+            feature("magnifyingglass", "Quick Paste — ⌃`", edition("Search and paste from any app. Tab switches pastebins.", appStore: "Search from any app and copy what you pick. Tab switches pastebins."))
             feature("camera.filters", "Filters — ⌘↩", "Clean up, convert, translate or rewrite text before it's pasted.")
-            feature("square.stack.3d.up", "Stack", "Queue several clippings, then paste them one after another.")
-            feature("text.badge.plus", "Snippets", "Reusable text with dates, fill-in fields and abbreviations.")
+            feature("square.stack.3d.up", "Stack", edition("Queue several clippings, then paste them one after another.", appStore: "Queue several clippings, then copy them one after another."))
+            feature("text.badge.plus", "Snippets", edition("Reusable text with dates, fill-in fields and abbreviations.", appStore: "Reusable text with dates and fill-in fields."))
             feature("lock.icloud", "Encrypted sync", "Your Macs share history and settings through iCloud, encrypted end to end.")
         }
     }
 
     var permissions: some View {
         VStack(alignment: .leading, spacing: 14) {
+            #if APPSTORE
+            Text("Pick, then paste").font(.title2.bold())
+            Text("Choose a clipping in Quick Paste and PasteLens copies it and returns you to your app. Press ⌘V to paste it.")
+            #else
             Text("Allow pasting").font(.title2.bold())
             Text("To paste into other apps, PasteLens sends ⌘V for you. macOS calls this Accessibility (or Device Control) permission.")
             HStack {
@@ -79,6 +87,7 @@ struct WelcomeView: View {
                 }
             }
             Text("Without it, PasteLens still records and copies; you'd press ⌘V yourself.").font(.callout).foregroundStyle(.secondary)
+            #endif
             if Importer.pastebotInstalled {
                 Divider()
                 Text("Coming from Pastebot?").font(.headline)

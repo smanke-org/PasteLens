@@ -96,8 +96,10 @@ final class ExpansionLensBridge {
     }
 
     func turnOff() {
+        #if !APPSTORE
         Preferences.shared.expansion = false
         SnippetExpander.shared.refresh()
+        #endif
     }
 
     private func notify() {

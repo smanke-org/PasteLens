@@ -49,13 +49,14 @@ struct GeneralSettings: View {
     @State private var hub = MenuHub.shared
     @State private var login = LaunchAtLogin.shared
     @State private var confirmReset = false
-    @State private var trusted = Paster.trusted
     #if !APPSTORE
+    @State private var trusted = Paster.trusted
     @State private var updater = AutoUpdater.shared
     #endif
 
     var body: some View {
         Form {
+            #if !APPSTORE
             Section {
                 LabeledContent {
                     if trusted { Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
@@ -65,6 +66,7 @@ struct GeneralSettings: View {
                     Text("Needs Accessibility permission. Without it, PasteLens copies and you press ⌘V yourself.").font(.caption)
                 }
             }
+            #endif
             Section {
                 Picker("Appearance", selection: $prefs.appearance) {
                     ForEach(Appearance.allCases) { Text($0.title).tag($0) }
@@ -136,14 +138,14 @@ struct GeneralSettings: View {
         .formStyle(.grouped)
         .onAppear {
             login.refresh()
-            trusted = Paster.trusted
             #if !APPSTORE
+            trusted = Paster.trusted
             updater.refreshNotificationStatus()
             #endif
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            trusted = Paster.trusted
             #if !APPSTORE
+            trusted = Paster.trusted
             updater.refreshNotificationStatus()
             #endif
         }
@@ -187,11 +189,15 @@ struct HistorySettings: View {
             .onChange(of: prefs.maxDays) { store.pruneHistory() }
             .onChange(of: prefs.unlimited) { store.pruneHistory() }
             Section {
+                #if APPSTORE
+                Toggle("Double-click copies a clipping", isOn: Binding(get: { prefs.windowPaste.onDoubleClick }, set: { prefs.windowPaste = $0 ? .both : .rightClick }))
+                #else
                 Picker("Paste a clipping with", selection: $prefs.windowPaste) {
                     ForEach(WindowPaste.allCases) { Text($0.title).tag($0) }
                 }
+                #endif
             } header: { Text("History window") } footer: {
-                Text("Pastes into the app you were using when you opened the window, then closes the window.")
+                Text(edition("Pastes into the app you were using when you opened the window, then closes the window.", appStore: "Copies the clipping, closes the window and returns to the app you were using, ready for ⌘V."))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
@@ -242,6 +248,11 @@ struct HistorySettings: View {
 }
 
 struct QuickPasteSettings: View {
+    #if APPSTORE
+    private let typeOutKey: [(String, String)] = []
+    #else
+    private let typeOutKey = [("⌥↩", "Type it out (for fields that block pasting)")]
+    #endif
     @State private var prefs = Preferences.shared
 
     var body: some View {
@@ -256,18 +267,18 @@ struct QuickPasteSettings: View {
                 }
             }
             Section {
-                Toggle("Release to paste", isOn: $prefs.releaseToPaste)
-                Text("Hold the shortcut's modifier keys, press its letter again to move down the list, and let go to paste — like switching apps with ⌘⇥.")
+                Toggle(edition("Release to paste", appStore: "Release to copy"), isOn: $prefs.releaseToPaste)
+                Text(edition("Hold the shortcut's modifier keys, press its letter again to move down the list, and let go to paste — like switching apps with ⌘⇥.", appStore: "Hold the shortcut's modifier keys, press its letter again to move down the list, and let go to copy — like switching apps with ⌘⇥."))
                     .font(.caption).foregroundStyle(.secondary)
-                Toggle("Always paste as plain text", isOn: $prefs.alwaysPlain)
-                Toggle("Move pasted clippings to the top of History", isOn: $prefs.moveToTop)
+                Toggle(edition("Always paste as plain text", appStore: "Always copy as plain text"), isOn: $prefs.alwaysPlain)
+                Toggle(edition("Move pasted clippings to the top of History", appStore: "Move copied clippings to the top of History"), isOn: $prefs.moveToTop)
             }
             Section("Keys in Quick Paste") {
                 Grid(alignment: .leading, verticalSpacing: 4) {
-                    ForEach([("↩", "Paste"), ("⇧↩", "Paste as plain text"), ("⌥↩", "Type it out (for fields that block pasting)"),
-                             ("⌘↩", "Choose a filter, then ↩ to paste the result"), ("⌘1 – ⌘9", "Paste that clipping"),
-                             ("⇥ / ⇧⇥", "Next / previous pastebin, in the column on the left"), ("⌥⇥ / ⇧⌥⇥", "Next / previous view across the top: Pinned, smart pastebins, Snippets"), ("⌘C", "Copy without pasting"), ("⌘S", "Add to stack"),
-                             ("⌘P", "Pin"), ("⌘⌫", "Delete"), ("⌘O", "Open in the PasteLens window"), ("⎋", "Close")], id: \.0) { key, text in
+                    ForEach(([("↩", edition("Paste", appStore: "Copy, ready for ⌘V")), ("⇧↩", edition("Paste as plain text", appStore: "Copy as plain text"))] + typeOutKey + [
+                             ("⌘↩", edition("Choose a filter, then ↩ to paste the result", appStore: "Choose a filter, then ↩ to copy the result")), ("⌘1 – ⌘9", edition("Paste that clipping", appStore: "Copy that clipping")),
+                             ("⇥ / ⇧⇥", "Next / previous pastebin, in the column on the left"), ("⌥⇥ / ⇧⌥⇥", "Next / previous view across the top: Pinned, smart pastebins, Snippets"), ("⌘C", edition("Copy without pasting", appStore: "Copy")), ("⌘S", "Add to stack"),
+                             ("⌘P", "Pin"), ("⌘⌫", "Delete"), ("⌘O", "Open in the PasteLens window"), ("⎋", "Close")]) as [(String, String)], id: \.0) { key, text in
                         GridRow { Text(key).font(.body.monospaced()).gridColumnAlignment(.trailing); Text(text) }
                     }
                 }.font(.callout)
@@ -390,12 +401,15 @@ struct PrivacyPoint: View {
 }
 
 struct SnippetSettings: View {
+    #if !APPSTORE
     @State private var prefs = Preferences.shared
     @State private var granted = SnippetExpander.inputMonitoringGranted
     @State private var bridge = ExpansionLensBridge.shared
+    #endif
 
     var body: some View {
         Form {
+            #if !APPSTORE
             Section {
                 Toggle("Expand abbreviations as you type", isOn: $prefs.expansion)
                     .onChange(of: prefs.expansion) { SnippetExpander.shared.refresh(); granted = SnippetExpander.inputMonitoringGranted }
@@ -420,6 +434,7 @@ struct SnippetSettings: View {
                 Text("Type a snippet's abbreviation (such as ;sig) in any app and PasteLens replaces it with the snippet. Keystrokes are only compared with your abbreviations, never stored, and password fields are skipped.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            #endif
             Section {
                 Button("Edit Snippets…") {
                     MainWindow.shared.state.section = .snippets
@@ -428,9 +443,11 @@ struct SnippetSettings: View {
             }
         }
         .formStyle(.grouped)
+        #if !APPSTORE
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             granted = SnippetExpander.inputMonitoringGranted
         }
+        #endif
     }
 }
 
@@ -632,7 +649,7 @@ struct AdvancedSettings: View {
                 LabeledContent("MCP server for AI assistants") {
                     Button("Copy Configuration") { Paster.write(text: mcpConfig); copied = true }
                 }
-                Text("Add it to Claude Desktop's or another MCP client's configuration, so the assistant can search your clippings, run filters and paste.")
+                Text(edition("Add it to Claude Desktop's or another MCP client's configuration, so the assistant can search your clippings, run filters and paste.", appStore: "Add it to Claude Desktop's or another MCP client's configuration, so the assistant can search your clippings, run filters and copy."))
                     .font(.caption).foregroundStyle(.secondary)
                 if copied { Text("Copied.").font(.caption).foregroundStyle(.green) }
             } header: { Text("Automation") } footer: {
