@@ -10,7 +10,7 @@ final class PhoneUITests: XCTestCase {
     /// A new library name each time, so nothing is left over from an earlier run.
     private func launch(samples: Bool = true, screen: String? = nil, extra: [String: String] = [:]) {
         app.launchEnvironment = ["PL_TEST": "ui-\(UUID().uuidString.prefix(6))"].merging(extra) { $1 }
-        if samples { app.launchEnvironment["PL_SAMPLES"] = "1" }
+        if samples, extra["PL_SAMPLES"] == nil { app.launchEnvironment["PL_SAMPLES"] = "1" }
         if let screen { app.launchEnvironment["PL_SCREEN"] = screen }
         app.launch()
     }
@@ -223,6 +223,82 @@ final class PhoneUITests: XCTestCase {
         shoot("keyboard-fill")
         app.buttons["Insert"].tap()
         XCTAssertTrue((editor.value as? String ?? "").contains("sam"), "the snippet's field wasn't filled in")
+    }
+
+    /// Pictures of the keyboard for the App Store, taken in Messages on the store's sample clippings.
+    /// Runs only when asked: TEST_RUNNER_PL_STORE=1 xcodebuild test …
+    func testStorePictures() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["PL_STORE"] == "1", "only for App Store pictures")
+        turnOnKeyboard()
+        launch(extra: ["PL_SAMPLES": "store"])
+        see("The train leaves")
+        showSidebar()
+        sleep(1)
+        shoot("store-sidebar")
+        let messages = XCUIApplication(bundleIdentifier: "com.apple.MobileSMS")
+        messages.launch()
+        sleep(2)
+        shoot("store-messages")
+        let thread = messages.cells.firstMatch
+        if thread.waitForExistence(timeout: 5) { thread.tap(); sleep(2) }
+        let field = messages.textFields.firstMatch.exists ? messages.textFields.firstMatch : messages.textViews.firstMatch
+        field.tap()
+        sleep(2)
+        for _ in 0..<4 where !messages.buttons["Snippets"].exists {
+            let next = messages.buttons["Next keyboard"]
+            guard next.waitForExistence(timeout: 3) else { shoot("store-no-globe"); break }
+            next.tap()
+            sleep(1)
+            if messages.buttons["Continue"].exists { messages.buttons["Continue"].tap(); sleep(1) }
+        }
+        sleep(2)
+        shoot("store-keyboard")
+        let train = messages.buttons.matching(NSPredicate(format: "label CONTAINS 'platform 3'")).firstMatch
+        guard train.waitForExistence(timeout: 5) else { return XCTFail("the keyboard shows no clippings") }
+        train.press(forDuration: 1)
+        sleep(1)
+        shoot("store-keyboard-preview")
+    }
+
+    /// Adds the Save Clipboard button to Control Center, taps it, and finds the text in PasteLens.
+    func testControlCenterButton() throws {
+        launch(samples: false)
+        let copied = "Copied for Control Center \(Int.random(in: 1000...9999))"
+        UIPasteboard.general.string = copied
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        func any(_ format: String) -> XCUIElement { board.descendants(matching: .any).matching(NSPredicate(format: format)).firstMatch }
+        board.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.005)).press(forDuration: 0.05, thenDragTo: board.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.6)))
+        sleep(1)
+        shoot("control-center")
+        let save = any("label CONTAINS 'Save Clipboard'")
+        if !save.exists {
+            let dump = XCTAttachment(string: board.debugDescription); dump.name = "control-center-tree"; dump.lifetime = .keepAlways; add(dump)
+            any("label == 'Add Controls' OR label == 'Edit' OR label == 'Add' OR identifier == 'add-controls'").tap()
+            sleep(1)
+            shoot("control-center-editing")
+            any("label == 'Add a Control'").tap()
+            sleep(2)
+            let search = board.searchFields.firstMatch
+            if search.waitForExistence(timeout: 3) { search.tap(); search.typeText("PasteLens"); sleep(2) }
+            shoot("control-gallery")
+            let gallery = XCTAttachment(string: board.debugDescription); gallery.name = "gallery-tree"; gallery.lifetime = .keepAlways; add(gallery)
+            save.tap()
+            sleep(1)
+            shoot("control-added")
+            XCUIDevice.shared.press(.home)
+            sleep(1)
+        }
+        shoot("control-ready")
+        save.tap()
+        for _ in 0..<5 {
+            let allow = any("label == 'Allow Paste'")
+            if allow.waitForExistence(timeout: 1) { allow.tap(); break }
+        }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5), "the button didn't open PasteLens")
+        shoot("control-saved")
+        see(copied)
     }
 
     func testPasteOffer() {

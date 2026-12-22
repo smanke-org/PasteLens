@@ -120,7 +120,13 @@ final class QuickPastePanel {
 
 final class KeyPanel: NSPanel {
     var onResignKey: (() -> Void)?
+    #if DEBUG
+    /// Set while a test draws it, so it doesn't take what someone is typing in another app.
+    static var takesKeys = true
+    override var canBecomeKey: Bool { Self.takesKeys }
+    #else
     override var canBecomeKey: Bool { true }
+    #endif
     override func resignKey() {
         super.resignKey()
         // Clicking elsewhere dismisses it, the way a menu would.

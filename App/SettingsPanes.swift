@@ -345,7 +345,7 @@ struct PrivacySettings: View {
             Section("iCloud") {
                 PrivacyPoint("icloud", sync.enabled
                     ? "Sync is on. Your clippings, pastebins, snippets, filters, settings and activity counts go to your private iCloud database. Secrets never sync."
-                    : "Sync is off, so nothing leaves this Mac. If you turn it on, your clippings, pastebins, snippets, filters, settings and activity counts go to your private iCloud database. Secrets never sync.")
+                    : "Sync is off, so your clippings stay on this Mac. If you turn it on, your clippings, pastebins, snippets, filters, settings and activity counts go to your private iCloud database. Secrets never sync.")
                 PrivacyPoint("lock", "Everything is encrypted on this Mac with AES-256-GCM before it's uploaded, using a key only your sync passphrase unlocks. Neither Apple nor the developer can read it.")
             }
             Section("The developer") {
@@ -355,6 +355,7 @@ struct PrivacySettings: View {
                     ? "Automatic update checks are off, so PasteLens contacts GitHub only when you choose Check Now."
                     : "PasteLens checks GitHub for updates. Like any website, GitHub sees your IP address. You can turn update checks off in General.")
                 #endif
+                Link("Privacy Policy", destination: URL(string: "https://stevemanke.com/pastelens-privacy-policy/")!)
             }
             Section {
                 Toggle("Detect secrets", isOn: $prefs.detectSensitive)

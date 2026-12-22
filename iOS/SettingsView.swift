@@ -48,7 +48,7 @@ struct SettingsView: View {
                 }
                 Section("Set Up") {
                     NavigationLink { KeyboardHelp() } label: { Label("PasteLens Keyboard", systemImage: "keyboard") }
-                    NavigationLink { ShortcutHelp() } label: { Label("Save Clipboard Shortcut", systemImage: "square.stack.3d.up") }
+                    NavigationLink { ShortcutHelp() } label: { Label("Save Clipboard Button", systemImage: "doc.on.clipboard") }
                 }
                 Section {
                     Button("Erase PasteLens on This \(device)…", role: .destructive) { erasing = true }
@@ -58,6 +58,7 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("Version", value: "\(AppInfo.version) (\(AppInfo.build))")
                     Link("Website", destination: URL(string: "https://stevemanke.com")!)
+                    Link("Privacy Policy", destination: URL(string: "https://stevemanke.com/pastelens-privacy-policy/")!)
                 }
             }
             .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
@@ -248,13 +249,19 @@ struct ShortcutHelp: View {
     var body: some View {
         Form {
             Section {
+                Text("1. Open Control Center and tap + in the top corner.")
+                Text("2. Tap Add a Control and search for PasteLens.")
+                Text("3. Choose Save Clipboard.")
+            } header: { Text("Control Center") } footer: {
+                Text("The button opens PasteLens and saves what you copied last. You can also put it on the Lock Screen or the Action button.\n\niOS asks before PasteLens reads the clipboard. To stop it asking, use the button once, then open Settings, Apps, PasteLens, Paste from Other Apps, and choose Allow.")
+            }
+            Section {
                 Text("1. In the Shortcuts app, make a new shortcut.")
                 Text("2. Add the “Get Clipboard” action.")
                 Text("3. Add “Add Text” from PasteLens after it.")
-                Text("4. Name it Save Clipboard.")
                 if let url = URL(string: "shortcuts://create-shortcut") { Link("Make It in Shortcuts", destination: url) }
-            } footer: {
-                Text("Put it on the Action button, in Control Center, or on Back Tap (Settings, Accessibility, Touch) to save what you just copied without opening PasteLens.")
+            } header: { Text("Without Opening PasteLens") } footer: {
+                Text("This shortcut saves text only. Put it in Control Center, on the Action button or on Back Tap (Settings, Accessibility, Touch).")
             }
         }
         .navigationTitle("Save Clipboard").navigationBarTitleDisplayMode(.inline)

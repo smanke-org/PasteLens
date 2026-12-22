@@ -148,6 +148,7 @@ targets:
     sources:
       - path: iOS
       - path: iOSShared
+      - path: iOSControls/SaveClipboardIntent.swift
     dependencies:
       - package: PasteLensKit
         product: PasteLensKit
@@ -156,6 +157,7 @@ targets:
       - sdk: AppIntents.framework
       - target: PasteLensKeyboard
       - target: PasteLensShare
+      - target: PasteLensControls
     settings:
       groups: [phone]
       base:
@@ -202,6 +204,24 @@ targets:
         INFOPLIST_FILE: iOSShare/Info.plist
         CODE_SIGN_ENTITLEMENTS: iOSShared/Extension.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+  # The Save Clipboard button. It holds no clippings, so it needs no app group or keychain access.
+  PasteLensControls:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: iOSControls
+    dependencies:
+      - sdk: AppIntents.framework
+      - sdk: SwiftUI.framework
+      - sdk: WidgetKit.framework
+    settings:
+      groups: [phone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.smanke.PasteLens.ios.controls
+        INFOPLIST_FILE: iOSControls/Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CONTROLS"
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
   PasteLensPhoneUITests:
     type: bundle.ui-testing

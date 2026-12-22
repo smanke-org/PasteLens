@@ -35,7 +35,8 @@ final class Clipboard {
             else if found?.contains(\.phoneNumbers) == true { hint = "New text with a phone number" }
             else { hint = "New text on the clipboard" }
         } else { waiting = nil; return }
-        if board.changeCount == change { waiting = hint }
+        // Unless something else was copied, or this was saved or dismissed, in the meantime.
+        if board.changeCount == change, change != seen { waiting = hint }
     }
 
     /// Hides the offer until something else is copied.
@@ -56,6 +57,23 @@ final class Clipboard {
         } else {
             AppModel.shared.say(contents.count == 1 ? "Added" : "Added \(contents.count) clippings")
         }
+    }
+
+    /// Adds what's on the clipboard without a paste button, for the Save Clipboard control. iOS asks
+    /// the person first, unless they've allowed it in Settings.
+    func save(to library: PhoneLibrary) async {
+        // iOS refuses to hand over the clipboard until the app is fully in front.
+        for _ in 0..<30 where UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .milliseconds(100)) }
+        let board = UIPasteboard.general
+        guard board.numberOfItems > 0 else { return AppModel.shared.say("The clipboard is empty", symbol: "clipboard") }
+        let contents = await ItemReader.contents(from: board.itemProviders)
+        guard !contents.isEmpty else {
+            let keeps = board.hasStrings || board.hasURLs || board.hasImages
+            return AppModel.shared.say(keeps ? "PasteLens wasn't allowed to paste" : "PasteLens can't keep that kind of item", symbol: "exclamationmark.triangle.fill")
+        }
+        for content in contents { library.add(content, imageSize: ClipImage.pixelSize(content)) }
+        dismiss()
+        AppModel.shared.say(contents.count == 1 ? "Saved" : "Saved \(contents.count) clippings")
     }
 
     // MARK: Copying

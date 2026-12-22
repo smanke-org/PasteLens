@@ -13,6 +13,8 @@ import SwiftUI
 ///   launch-try    shows whatever a launch would, presses both Try It buttons and the Library
 ///                 tip's Dismiss, then closes with Got It
 ///   launch-quit   shows whatever a launch would, then quits with it still open
+///   store         draws the Library, Quick Paste and its filters on made-up clippings, for the
+///                 App Store pictures (build Debug with APPSTORE so they show that version)
 /// Windows are moved off the left of every screen; the menu shows for a moment.
 @MainActor
 enum DebugComparison {
@@ -37,6 +39,7 @@ enum DebugComparison {
             case "launch-close": await launch(); WelcomeWindow.shared.debugWindow?.performClose(nil); noteFlags("closed"); exit(0)
             case "launch-try": await launch(); await tryButtons(); exit(0)
             case "launch-quit": await launch(); noteFlags("quitting"); QuitConfirmation.quitNow()
+            case "store": await storePictures(); exit(0)
             default: await shots(fill); exit(0)
             }
         }
@@ -161,6 +164,78 @@ enum DebugComparison {
         fill(menu)
         note("sent to ToolHUD: \(HubItem.items(of: menu).prefix(5).map { "\($0.title)|key \($0.key)|icon \($0.imageInTitle ?? false)" })")
         note("done")
+    }
+
+    private static func storePictures() async {
+        let store = ClipStore.shared
+        if store.db.totalCount == 0 { fillForStore(store) }
+        AppDefaults.store.set(true, forKey: QuickPasteTip.dismissedKey)
+        KeyPanel.takesKeys = false
+        let clips = store.search(in: .history, limit: 50).clips
+        let image = clips.first { $0.kind == .image }
+        let mail = clips.first { $0.previewText.contains("quick reply") }
+        for dark in [true, false] {
+            let look = dark ? "dark" : "light"
+            NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let state = MainWindow.shared.state
+            MainWindow.shared.show()
+            let library = MainWindow.shared.debugWindow
+            library?.setContentSize(NSSize(width: 1200, height: 740))
+            moveAside(library)
+            for (name, section) in [("history", .clips(.history)), ("snippets", .snippets), ("filters", .filters), ("activity", .activity)] as [(String, MainState.Section)] {
+                state.section = section
+                if name == "history", let image { state.selection = [image.id] }
+                try? await Task.sleep(for: .seconds(1.2))
+                await capture(library, "store-\(name)-\(look)")
+            }
+            library?.orderOut(nil)
+            QuickPastePanel.shared.show()
+            let panel = NSApp.windows.first { $0 is KeyPanel }
+            panel?.setContentSize(NSSize(width: 1000, height: 560))
+            moveAside(panel)
+            try? await Task.sleep(for: .seconds(1))
+            await capture(panel, "store-quickpaste-\(look)")
+            QuickPastePanel.shared.model.filterMode = mail
+            try? await Task.sleep(for: .seconds(1))
+            await capture(panel, "store-quickpaste-filters-\(look)")
+            QuickPastePanel.shared.model.filterMode = nil
+            QuickPastePanel.shared.close()
+        }
+        note("done")
+    }
+
+    /// Everyday text, with no real people or other companies' apps.
+    private static func fillForStore(_ store: ClipStore) {
+        let mail = ("com.apple.mail", "Mail"), notes = ("com.apple.Notes", "Notes"), safari = ("com.apple.Safari", "Safari")
+        let messages = ("com.apple.MobileSMS", "Messages"), preview = ("com.apple.Preview", "Preview"), terminal = ("com.apple.Terminal", "Terminal")
+        func picture(_ a: NSColor, _ b: NSColor, _ text: String) -> ClipContent {
+            let image = NSImage(size: NSSize(width: 1200, height: 800), flipped: true) { rect in
+                NSGradient(starting: a, ending: b)?.draw(in: rect, angle: 40)
+                (text as NSString).draw(at: NSPoint(x: 80, y: 80), withAttributes: [.font: NSFont.boldSystemFont(ofSize: 180), .foregroundColor: NSColor.white])
+                return true
+            }
+            let png = image.tiffRepresentation.flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) } ?? Data()
+            return ClipContent(representations: [.init(type: UTI.png, data: png)])
+        }
+        let list: [(ClipContent, String?, (String, String))] = [
+            (.text("Measure twice, cut once."), nil, notes),
+            (.text("Guest network: Maple House\nAsk at the desk for today's code"), "Guest Wi-Fi", notes),
+            (.text("Confirmation: table for four on Saturday at 7:30, near the window."), nil, mail),
+            (picture(.systemOrange, .systemPink, "Trail map"), nil, preview),
+            (.text("SELECT id, title FROM clips\nWHERE pinned = 1\nORDER BY copied_at DESC;"), nil, terminal),
+            (.text("Olive oil\nLemons\nFresh basil\nParmesan\nSpaghetti"), "Pasta night", notes),
+            (.text("#1E88E5"), nil, preview),
+            (.text("https://stevemanke.com/pastelens/"), nil, safari),
+            (.text("Thanks for the quick reply. Thursday at 2 works for me, and I'll send the agenda tomorrow morning."), nil, mail),
+            (picture(.systemTeal, .systemIndigo, "Q3 plan"), nil, preview),
+            (.text("The train leaves at 9:42 from platform 3. Can you bring the blue folder?"), nil, messages),
+        ]
+        // Newest last, from yesterday to two minutes ago.
+        let minutesAgo = [1500.0, 700, 420, 300, 190, 130, 75, 48, 21, 9, 2]
+        for ((content, title, source), minutes) in zip(list, minutesAgo) {
+            let clip = store.add(content, title: title, source: (source.0, source.1), createdAt: Date().addingTimeInterval(-minutes * 60))
+            if title != nil { store.setPinned([clip.id], true) }
+        }
     }
 
     // MARK: Pictures
