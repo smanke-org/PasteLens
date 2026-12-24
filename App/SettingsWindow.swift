@@ -25,6 +25,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             self.window = window
         }
         if let tab, let tabs = window?.contentViewController as? SettingsTabs { tabs.select(tab) }
+        AppPresence.willShowWindow()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
         #if !APPSTORE

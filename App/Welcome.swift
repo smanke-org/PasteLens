@@ -34,6 +34,7 @@ final class WelcomeWindow: NSObject, NSWindowDelegate {
 
     func show() {
         open(title: "Welcome to PasteLens", WelcomeView(tryQuickPaste: { [weak self] in self?.tryQuickPaste() }) { [weak self] in self?.window?.performClose(nil) })
+        AppPresence.willShowWindow()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }

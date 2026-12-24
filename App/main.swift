@@ -73,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppPresence.followWindows()
         let launchStart = Date()
         func step(_ name: String) {
             if ProcessInfo.processInfo.environment["PASTELENS_TIMING"] != nil {
@@ -511,6 +512,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let url = URL(string: "https://stevemanke.com/") { NSWorkspace.shared.open(url) }
     }
     @objc func showAbout() {
+        AppPresence.willShowWindow()
         NSApp.activate(ignoringOtherApps: true)
         AppInfo.showAbout()
     }

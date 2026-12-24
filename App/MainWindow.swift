@@ -64,6 +64,7 @@ final class MainWindow: NSObject, NSWindowDelegate {
             state.section = .clips(ClipStore.shared.clip(clip)?.inHistory == false ? .all : .history)
             state.selection = [clip]
         }
+        AppPresence.willShowWindow()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
         if focusingSearch {
@@ -304,6 +305,7 @@ final class MainWindow: NSObject, NSWindowDelegate {
     }
 
     private func closeIfOpen() {
+        guard !AppPresence.isTakingMenuBar else { return }
         guard let window, window.isVisible, window.attachedSheet == nil else { return }
         window.orderOut(nil)
     }

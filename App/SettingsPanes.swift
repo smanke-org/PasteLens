@@ -78,6 +78,11 @@ struct GeneralSettings: View {
             }
             Section("Where PasteLens appears") {
                 Toggle("Show in Dock", isOn: $presence.showInDock)
+                if !presence.showInDock {
+                    Text(AppPresence.dockNote)
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Toggle("Show in menu bar", isOn: $presence.showInMenuBar)
                 Toggle("List recent clippings in the menu bar menu", isOn: $prefs.menuRecents)
                     .disabled(!presence.showInMenuBar)
