@@ -170,10 +170,17 @@ final class ClipStore {
     }
 
     private func remember(_ content: ClipContent, for id: UUID) {
-        contentCache[id] = content
         cacheOrder.removeAll { $0 == id }
+        contentCache[id] = nil
+        // Pictures are read from disk each time; a few would outweigh everything else.
+        guard content.sizeBytes <= 1_048_576 else { return }
+        contentCache[id] = content
         cacheOrder.append(id)
-        if cacheOrder.count > 60 { contentCache[cacheOrder.removeFirst()] = nil }
+        var bytes = contentCache.values.reduce(0) { $0 + $1.sizeBytes }
+        while let oldest = cacheOrder.first, cacheOrder.count > 60 || bytes > 8 * 1_048_576 {
+            bytes -= contentCache.removeValue(forKey: oldest)?.sizeBytes ?? 0
+            cacheOrder.removeFirst()
+        }
     }
 
     func text(of id: UUID) -> String? { content(for: id)?.plainText }

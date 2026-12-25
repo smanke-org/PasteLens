@@ -93,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 DebugComparison.run(folder: folder, menu: menuNeedsUpdate)
                 return
             }
+            if DebugMemory.start() { return }
             AgentSocket.listen { await AgentRouter.handle($0) }
             // HabitLens publishing in a test copy, only when asked (HABITLENS_DEBUG_PUBLISH=1).
             if ProcessInfo.processInfo.environment["HABITLENS_DEBUG_PUBLISH"] == "1" { startHabitLens() }

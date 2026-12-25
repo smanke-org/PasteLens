@@ -1,4 +1,5 @@
 import AppKit
+import IOSurface
 import LinkPresentation
 import PasteLensKit
 import QuickLookThumbnailing
@@ -37,20 +38,91 @@ enum AppIcons {
     }
 }
 
-/// Small image thumbnails, made once per clipping.
+/// Pictures of image clippings, drawn down to the size they're shown at: a screenshot takes
+/// tens of MB at full size, and PasteLens is open all day.
 @MainActor
 enum Thumbnails {
-    private static var cache: [UUID: NSImage] = [:]
-    static func image(for clip: Clipping, maxSide: CGFloat = 400) -> NSImage? {
-        if let cached = cache[clip.id] { return cached }
-        guard let content = ClipStore.shared.content(for: clip.id), let cg = Recognizer.cgImage(from: content) else { return nil }
-        let scale = min(1, maxSide / CGFloat(max(cg.width, cg.height)))
-        let size = NSSize(width: CGFloat(cg.width) * scale, height: CGFloat(cg.height) * scale)
-        let image = NSImage(cgImage: cg, size: size)
-        if cache.count > 200 { cache.removeAll() }
-        cache[clip.id] = image
+    /// Row thumbnails lately shown; the oldest go as it fills.
+    private static let rows: NSCache<NSUUID, NSImage> = {
+        let cache = NSCache<NSUUID, NSImage>()
+        cache.totalCostLimit = 16 * 1_048_576
+        return cache
+    }()
+    /// The picture in the preview, the only big one kept.
+    private static var preview: (id: UUID, image: IOSurface)?
+
+    /// The little square in a list row, sharp enough to fill it whatever the picture's shape.
+    static func row(for clip: Clipping) -> NSImage? {
+        if let cached = rows.object(forKey: clip.id as NSUUID) { return cached }
+        guard let cg = make(clip, fitting: 160, shortSide: 56) else { return nil }
+        let image = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+        rows.setObject(image, forKey: clip.id as NSUUID, cost: cg.width * cg.height * 4)
         return image
     }
+
+    static func preview(for clip: Clipping) -> IOSurface? {
+        if let preview, preview.id == clip.id { return preview.image }
+        guard let image = make(clip, fitting: 2400, shortSide: 1200).flatMap(surface) else { return nil }
+        preview = (clip.id, image)
+        return image
+    }
+
+    /// The whole picture, for handing to something else. Not kept.
+    static func full(for clip: Clipping) -> NSImage? {
+        guard let content = ClipStore.shared.content(for: clip.id), let cg = Recognizer.cgImage(from: content) else { return nil }
+        return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+    }
+
+    /// The picture as a surface the screen can show as it is. Given an ordinary picture, macOS
+    /// makes a copy of its own to show, and keeps the copies of the last twenty or so.
+    private static func surface(_ image: CGImage) -> IOSurface? {
+        let rgb = image.colorSpace.flatMap { $0.model == .rgb && $0.supportsOutput ? $0 : nil }
+        guard let space = rgb ?? CGColorSpace(name: CGColorSpace.sRGB),
+              let surface = IOSurface(properties: [.width: image.width, .height: image.height, .bytesPerElement: 4,
+                                                   .pixelFormat: kCVPixelFormatType_32BGRA]) else { return nil }
+        surface.lock(options: [], seed: nil)
+        defer { surface.unlock(options: [], seed: nil) }
+        guard let context = CGContext(data: surface.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                                      bytesPerRow: surface.bytesPerRow, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return nil }
+        let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        context.clear(bounds)
+        context.draw(image, in: bounds)
+        if let profile = space.copyPropertyList() { IOSurfaceSetValue(surface, kIOSurfaceColorSpace, profile) }
+        return surface
+    }
+
+    private static func make(_ clip: Clipping, fitting longSide: CGFloat, shortSide: CGFloat = 0) -> CGImage? {
+        autoreleasepool {
+            ClipStore.shared.content(for: clip.id).flatMap { Recognizer.cgImage(from: $0, longSide: longSide, shortSide: shortSide) }
+        }
+    }
+}
+
+/// A big picture, shown straight from its surface (see `Thumbnails.surface`).
+private struct LayerImage: NSViewRepresentable {
+    let image: IOSurface
+
+    final class ImageView: NSView {
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            wantsLayer = true
+            layerContentsRedrawPolicy = .never
+            layer?.contentsGravity = .resizeAspect
+            layer?.minificationFilter = .trilinear
+            setAccessibilityElement(true)
+            setAccessibilityRole(.image)
+            setAccessibilityLabel("Copied image")
+        }
+        required init?(coder: NSCoder) { fatalError("not used") }
+        /// Clicks and scrolling go to what's around it.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    func makeNSView(context: Context) -> ImageView { ImageView() }
+    func updateNSView(_ view: ImageView, context: Context) { view.layer?.contents = image }
+    static func dismantleNSView(_ view: ImageView, coordinator: ()) { view.layer?.contents = nil }
 }
 
 extension ColorText.RGBA {
@@ -118,7 +190,7 @@ struct ClipRowContent: View {
     }
 
     @ViewBuilder var leading: some View {
-        if clip.kind == .image, let image = Thumbnails.image(for: clip, maxSide: 80) {
+        if clip.kind == .image, let image = Thumbnails.row(for: clip) {
             Image(nsImage: image).resizable().aspectRatio(contentMode: .fill).frame(width: 28, height: 28).clipShape(.rect(cornerRadius: 4))
         } else if clip.kind == .color, let rgba = ColorText.parse(clip.previewText) {
             RoundedRectangle(cornerRadius: 5).fill(rgba.color).frame(width: 28, height: 28)
@@ -178,8 +250,10 @@ struct ClipPreview: View {
         case .image:
             ScrollView {
                 VStack(alignment: .leading) {
-                    if let image = Thumbnails.image(for: clip, maxSide: 1200) {
-                        Image(nsImage: image).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: .infinity)
+                    if let image = Thumbnails.preview(for: clip) {
+                        LayerImage(image: image)
+                            .aspectRatio(CGFloat(image.width) / CGFloat(max(image.height, 1)), contentMode: .fit)
+                            .frame(maxWidth: .infinity)
                     } else {
                         ContentUnavailableView("Image Not Available Yet", systemImage: "icloud.and.arrow.down",
                                                description: Text("It's still coming from another Mac."))

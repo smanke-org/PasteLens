@@ -775,7 +775,7 @@ struct ClipMenu: View {
 
     func share(_ clip: Clipping) {
         var items: [Any] = []
-        if clip.kind == .image, let image = Thumbnails.image(for: clip, maxSide: 4000) { items = [image] }
+        if clip.kind == .image, let image = Thumbnails.full(for: clip) { items = [image] }
         else if let text = store.text(of: clip.id) { items = [text] }
         guard let view = NSApp.keyWindow?.contentView else { return }
         let picker = NSSharingServicePicker(items: items)
