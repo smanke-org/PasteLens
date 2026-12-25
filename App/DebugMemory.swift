@@ -119,9 +119,12 @@ enum DebugMemory {
     }
 
     private static func picture(_ seed: Int) -> Data? {
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: 2560, height: 1600, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        // Sizes and color profiles like real screenshots', with and without transparency.
+        let (width, height) = [(2560, 1600), (1827, 3072), (2134, 1784), (2940, 1846), (1477, 2048)][seed % 5]
+        let clear = seed % 2 == 0
+        guard let space = CGColorSpace(name: seed % 3 == 0 ? CGColorSpace.sRGB : CGColorSpace.displayP3),
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: (clear ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue) else { return nil }
         for _ in 0..<120 {
             context.setFillColor(red: .random(in: 0...1), green: .random(in: 0...1), blue: .random(in: 0...1), alpha: 1)
             context.fill(CGRect(x: .random(in: -100...2500), y: .random(in: -100...1500), width: .random(in: 50...600), height: .random(in: 50...400)))

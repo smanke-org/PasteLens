@@ -1,3 +1,4 @@
+import Accelerate
 import AppKit
 import IOSurface
 import LinkPresentation
@@ -82,13 +83,13 @@ enum Thumbnails {
                                                    .pixelFormat: kCVPixelFormatType_32BGRA]) else { return nil }
         surface.lock(options: [], seed: nil)
         defer { surface.unlock(options: [], seed: nil) }
-        guard let context = CGContext(data: surface.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
-                                      bytesPerRow: surface.bytesPerRow, space: space,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        else { return nil }
-        let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
-        context.clear(bounds)
-        context.draw(image, in: bounds)
+        // Accelerate rather than drawing: macOS keeps a full-size copy of each picture it draws
+        // with a color profile other than the usual one, as screenshots have.
+        let layout = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        guard var format = vImage_CGImageFormat(bitsPerComponent: 8, bitsPerPixel: 32, colorSpace: space, bitmapInfo: layout) else { return nil }
+        var buffer = vImage_Buffer(data: surface.baseAddress, height: vImagePixelCount(image.height),
+                                   width: vImagePixelCount(image.width), rowBytes: surface.bytesPerRow)
+        guard vImageBuffer_InitWithCGImage(&buffer, &format, nil, image, vImage_Flags(kvImageNoAllocate)) == kvImageNoError else { return nil }
         if let profile = space.copyPropertyList() { IOSurfaceSetValue(surface, kIOSurfaceColorSpace, profile) }
         return surface
     }
